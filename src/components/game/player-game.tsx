@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Countdown } from './countdown';
 import { GameShell } from './game-shell';
+import { GuestDeclined, GuestWaiting } from './guest-waiting';
 import { Leaderboard } from './leaderboard';
 import { QuestionInput } from './question-inputs';
 import { useGameState, useRemaining } from './use-game-state';
@@ -37,6 +38,22 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
             {t.player.backHome}
           </Link>
         </Centered>
+      </GameShell>
+    );
+  }
+
+  if (state.me?.status === 'pending') {
+    return (
+      <GameShell title={state.title} connection={connection}>
+        <GuestWaiting displayName={state.me.displayName} />
+      </GameShell>
+    );
+  }
+
+  if (state.me?.status === 'declined') {
+    return (
+      <GameShell title={state.title} connection={connection}>
+        <GuestDeclined />
       </GameShell>
     );
   }

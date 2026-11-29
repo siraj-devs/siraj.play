@@ -2,8 +2,8 @@
 
 The live quiz runtime for Siraj. The base app (`siraj-v0`) sends a signed
 snapshot of a quiz; this app creates a game, players join with a 6-digit PIN
-after logging in with 42 or Discord, the host runs the game on a big screen,
-and the final results are sent back to the base app.
+(42, Discord, or as a guest after host approval), the host runs the game on a
+big screen, and the final results are sent back to the base app.
 
 - Next.js 16 (App Router, Cache Components) on the Node runtime, bun as the
   package manager.
@@ -214,8 +214,44 @@ accepted too for schedulers that can only GET):
   is 1 within tolerance, falling to 0.
 - Ties share a rank (by score, then total answer time).
 
-Pages: `/` (join with PIN), `/login`, `/play/{gameId}` (players, mobile first),
-`/host/{gameId}` (big screen with PIN, QR code, controls).
+Pages: `/` (join with PIN), `/login`, `/guest` (nickname), `/play/{gameId}`
+(players, mobile first), `/host/{gameId}` (big screen with PIN, QR code,
+controls).
+
+## Guest join (host approval)
+
+Guest join is built into every game (no setting, no snapshot flag). 42 and
+Discord stay the primary way in on `/login`; below them a secondary link opens
+`/guest` with the PIN.
+
+1. `POST /api/guest/join` `{pin, nickname}` — rate limited per IP. Creates a
+   player with `provider: 'guest'`, a random UUID as `provider_user_id`, and
+   `status: 'pending'`, then sets a signed session cookie scoped to that game.
+2. The guest sees a waiting screen on `/play/{id}` and can
+   `POST /api/guest/cancel` while pending. They also poll
+   `GET /api/games/{id}/state` every 2s (and listen for `join_decision`).
+3. Host: `GET /api/games/{id}/guests/pending` (nicknames), and host actions
+   `approve_guest` / `decline_guest` / `approve_all_guests`.
+4. Approved guests behave like any late joiner. Declined/kicked sessions cannot
+   request again for that game (clearing the cookie starts a new identity).
+
+Limits and rules:
+
+- Nicknames: 2–20 chars after trim/collapse, at least one letter or digit
+  (Arabic/Latin), no control/zero-width chars, basic Arabic/English profanity
+  filter, unique per game case-insensitively among non-declined players.
+- At most 20 pending requests per game. Pending older than 10 minutes expire
+  lazily (treated as declined when listed or checked).
+- Only `status: 'approved'` players appear in lists, answer counts, “all
+  answered”, leaderboard, scoring, and the results payload. Others cannot
+  submit answers. `kick` sets `status: 'kicked'`.
+- Realtime on `game:{gameId}`: `join_request_count` (count only) and
+  `join_decision` (`playerId` + `approved`|`declined`, no names). Approved
+  guests also emit `player_joined`. Hosts fetch nicknames only via the
+  authenticated pending endpoint.
+
+Results include approved guests with `provider: "guest"` and their nickname;
+every other field of the payload is unchanged.
 
 ## OAuth apps
 
@@ -225,14 +261,14 @@ Pages: `/` (join with PIN), `/login`, `/play/{gameId}` (players, mobile first),
   `${APP_URL}/api/auth/callback/discord`, scope `identify`. Uses PKCE.
 
 Both use a signed `state` cookie. Sessions are signed httpOnly cookies
-(7 days).
+(7 days). Guest sessions are the same cookie kind but include `gameId`.
 
 ## Simulating the base app
 
 With the app running (`bun run dev`) and the same `.env.local`:
 
 ```bash
-bun run dev:simulate               # full game with 3 bots
+bun run dev:simulate               # full game with 3 oauth bots + guests
 bun run dev:simulate --players 6
 bun run dev:simulate --no-play     # only create the game and print the host link
 ```
@@ -246,17 +282,19 @@ It:
    signature;
 3. calls `host-link` and prints the host URL. Open it within 2 minutes to
    watch on the host screen;
-4. unless `--no-play`, exchanges the host link, joins bot players (session
-   cookies signed with your local `SESSION_SECRET`), plays every question, and
-   waits for the results webhook.
+4. unless `--no-play`, exchanges the host link, joins oauth bots, has one
+   guest request then get approved (and one declined), plays every question,
+   and waits for the results webhook (asserting the approved guest appears
+   with `provider: "guest"`).
 
 ## Security notes
 
 - Server-to-server: HMAC signatures, timestamp window, constant-time checks.
 - Cookie-authenticated `POST` routes require a same-origin `Origin` (CSRF);
   cookies are `SameSite=Lax`, httpOnly, and `Secure` when `APP_URL` is https.
-- Rate limits (in Postgres): join by IP and by user, answers per player.
-  Wrong PINs get one generic error.
+- Rate limits (in Postgres): join by IP and by user, guest join by IP, answers
+  per player. Wrong PINs get one generic error.
+- Pending guest nicknames are never broadcast; only the host API returns them.
 - Clients never receive correct answers before a question is closed.
 - Tokens and secrets are never logged; the host token is removed from the URL
   right after the exchange (`Referrer-Policy: no-referrer`).

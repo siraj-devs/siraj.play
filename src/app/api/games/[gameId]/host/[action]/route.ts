@@ -23,9 +23,12 @@ const inputSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('next'), expected }),
   z.object({ action: z.literal('end') }),
   z.object({ action: z.literal('kick'), playerId: z.uuid() }),
+  z.object({ action: z.literal('approve_guest'), playerId: z.uuid() }),
+  z.object({ action: z.literal('decline_guest'), playerId: z.uuid() }),
+  z.object({ action: z.literal('approve_all_guests') }),
 ]) satisfies z.ZodType<HostActionInput>;
 
-/** Host controls: start, close, next, end, kick. Requires the host cookie. */
+/** Host controls: start, close, next, end, kick, guest approval. */
 export async function POST(
   request: Request,
   ctx: RouteContext<'/api/games/[gameId]/host/[action]'>,

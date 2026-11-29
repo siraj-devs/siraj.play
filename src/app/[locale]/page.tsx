@@ -33,10 +33,13 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
 async function HomeJoinForm() {
   const session = await getPlayerSession();
-  return <JoinForm signedInAs={session?.displayName ?? null} />;
+  // Guest sessions are game-scoped; don't treat them as a global login.
+  const signedInAs =
+    session && session.provider !== 'guest' ? session.displayName : null;
+  return <JoinForm signedInAs={signedInAs} />;
 }
 
 async function SessionActions() {
   const session = await getPlayerSession();
-  return session ? <LogoutButton /> : null;
+  return session && session.provider !== 'guest' ? <LogoutButton /> : null;
 }

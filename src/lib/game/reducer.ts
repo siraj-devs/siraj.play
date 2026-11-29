@@ -30,6 +30,18 @@ export function applyGameEvent(
         playerCount: event.playerCount,
         players: state.players.filter((p) => p.id !== event.playerId),
       };
+    case 'join_request_count':
+      if (state.role !== 'host') return state;
+      return { ...state, pendingGuestCount: event.count };
+    case 'join_decision':
+      if (state.me?.playerId !== event.playerId) return state;
+      return {
+        ...state,
+        me: {
+          ...state.me,
+          status: event.decision === 'approved' ? 'approved' : 'declined',
+        },
+      };
     case 'game_started':
       return state;
     case 'question_started':
@@ -101,4 +113,5 @@ export const RESYNC_EVENTS: ReadonlySet<GameEvent['type']> = new Set([
   'leaderboard',
   'game_finished',
   'player_left',
+  'join_decision',
 ]);

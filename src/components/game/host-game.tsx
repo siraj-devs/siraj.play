@@ -15,12 +15,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnswerShape, tileColor } from './answer-shape';
 import { Countdown } from './countdown';
 import { GameShell } from './game-shell';
+import { HostGuestRequests } from './host-guest-requests';
 import { Leaderboard } from './leaderboard';
 import { QrCode } from './qr-code';
 import { RevealPanel } from './reveal-panel';
 import { useGameState, useRemaining } from './use-game-state';
 
-type HostActionName = 'start' | 'close' | 'next' | 'end' | 'kick';
+type HostActionName =
+  | 'start'
+  | 'close'
+  | 'next'
+  | 'end'
+  | 'kick'
+  | 'approve_guest'
+  | 'decline_guest'
+  | 'approve_all_guests';
 
 export function HostGame({
   initial,
@@ -104,12 +113,33 @@ export function HostGame({
     </Button>
   );
 
+  const guestRequests =
+    state.status !== 'finished' ? (
+      <HostGuestRequests
+        gameId={state.gameId}
+        pendingCount={state.pendingGuestCount}
+        onChanged={() => void resync()}
+      />
+    ) : null;
+
+  const requestBadge =
+    state.pendingGuestCount > 0 ? (
+      <Badge variant="default" className="tabular-nums">
+        {state.pendingGuestCount}
+      </Badge>
+    ) : null;
+
   return (
     <GameShell
       title={state.title}
       connection={connection}
       wide
-      aside={endButton}
+      aside={
+        <div className="flex items-center gap-2">
+          {requestBadge}
+          {endButton}
+        </div>
+      }
     >
       <div aria-live="polite" className="sr-only">
         {state.status === 'question'
@@ -170,6 +200,7 @@ export function HostGame({
                 {t.host.start}
               </Button>
             </div>
+            {guestRequests}
             {state.players.length === 0 ? (
               <p className="py-12 text-center text-2xl text-muted-foreground">
                 {t.host.waitingPlayers}
@@ -183,6 +214,11 @@ export function HostGame({
                   >
                     <Avatar src={player.avatarUrl} name={player.displayName} />
                     {player.displayName}
+                    {player.provider === 'guest' && (
+                      <Badge variant="secondary" className="text-xs">
+                        {t.host.guestBadge}
+                      </Badge>
+                    )}
                     <button
                       type="button"
                       aria-label={t.host.kick(player.displayName)}
@@ -205,6 +241,7 @@ export function HostGame({
             className="flex flex-1 flex-col gap-6"
             aria-labelledby="host-question"
           >
+            {guestRequests}
             <div className="flex items-center justify-between gap-4">
               <Badge variant="secondary" className="text-lg">
                 {t.common.question(
@@ -297,6 +334,7 @@ export function HostGame({
           className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6"
           aria-labelledby="lb"
         >
+          {guestRequests}
           <h2 id="lb" className="text-center text-4xl font-bold">
             {t.host.leaderboard}
           </h2>

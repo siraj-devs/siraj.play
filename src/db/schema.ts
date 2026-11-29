@@ -26,10 +26,18 @@ export const GAME_STATUSES = [
 export type GameStatus = (typeof GAME_STATUSES)[number];
 
 /**
- * Login providers. Stored as text without a DB check so a new provider (e.g.
- * `guest`) only needs an app change.
+ * Login providers. Stored as text without a DB check so a new provider only
+ * needs an app change.
  */
-export type PlayerProvider = '42' | 'discord';
+export type PlayerProvider = '42' | 'discord' | 'guest';
+
+export const PLAYER_STATUSES = [
+  'pending',
+  'approved',
+  'declined',
+  'kicked',
+] as const;
+export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -83,7 +91,15 @@ export const players = gameSchema
       providerUserId: text('provider_user_id').notNull(),
       displayName: text('display_name').notNull(),
       avatarUrl: text('avatar_url'),
+      /** pending | approved | declined | kicked. Only approved play. */
+      status: text('status')
+        .$type<PlayerStatus>()
+        .notNull()
+        .default('approved'),
+      requestedAt: timestamptz('requested_at').notNull().defaultNow(),
+      decidedAt: timestamptz('decided_at'),
       joinedAt: timestamptz('joined_at').notNull().defaultNow(),
+      /** Kept in sync when status becomes kicked (legacy soft-remove). */
       kickedAt: timestamptz('kicked_at'),
     },
     (table) => [
@@ -93,6 +109,11 @@ export const players = gameSchema
         table.providerUserId,
       ),
       index('players_game_id_idx').on(table.gameId),
+      index('players_game_status_idx').on(table.gameId, table.status),
+      check(
+        'players_status_check',
+        sql`${table.status} in ('pending', 'approved', 'declined', 'kicked')`,
+      ),
     ],
   )
   .enableRLS();

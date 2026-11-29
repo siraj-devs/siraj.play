@@ -1,10 +1,12 @@
 import 'server-only';
 
-import type { PlayerProvider } from '@/db/schema';
 import env from '@/env';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { PlayerSession } from './tokens';
+
+/** OAuth login providers (guests are not OAuth). */
+export type OAuthProvider = '42' | 'discord';
 
 type Provider = {
   authorizeUrl: string;
@@ -43,7 +45,7 @@ const discordProfileSchema = z.object({
 const httpsUrl = (value: string | null | undefined) =>
   value && /^https:\/\//.test(value) ? value : null;
 
-const PROVIDERS: Record<PlayerProvider, Provider> = {
+const PROVIDERS: Record<OAuthProvider, Provider> = {
   '42': {
     authorizeUrl: 'https://api.intra.42.fr/oauth/authorize',
     tokenUrl: 'https://api.intra.42.fr/oauth/token',
@@ -98,18 +100,18 @@ const PROVIDERS: Record<PlayerProvider, Provider> = {
   },
 };
 
-export const PROVIDER_IDS = Object.keys(PROVIDERS) as PlayerProvider[];
+export const PROVIDER_IDS = Object.keys(PROVIDERS) as OAuthProvider[];
 
-export function isProvider(value: string): value is PlayerProvider {
+export function isProvider(value: string): value is OAuthProvider {
   return value in PROVIDERS;
 }
 
-export const redirectUri = (provider: PlayerProvider) =>
+export const redirectUri = (provider: OAuthProvider) =>
   `${env.APP_URL}/api/auth/callback/${provider}`;
 
 const base64url = (buffer: Buffer) => buffer.toString('base64url');
 
-export function createAuthorization(provider: PlayerProvider) {
+export function createAuthorization(provider: OAuthProvider) {
   const config = PROVIDERS[provider];
   const state = base64url(randomBytes(24));
   const codeVerifier = config.pkce ? base64url(randomBytes(32)) : null;
@@ -137,7 +139,7 @@ const tokenSchema = z.object({ access_token: z.string().min(1) });
 
 /** Exchanges the code and returns the player's profile, or null. */
 export async function completeAuthorization(
-  provider: PlayerProvider,
+  provider: OAuthProvider,
   code: string,
   codeVerifier: string | null,
 ): Promise<PlayerSession | null> {

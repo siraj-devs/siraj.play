@@ -5,9 +5,11 @@ import { answers, type GameRow, type PlayerRow } from '@/db/schema';
 import { getHostSession, getPlayerSession } from '@/lib/auth/session';
 import { LEADERBOARD_BROADCAST_SIZE } from '@/lib/realtime/events';
 import { and, eq } from 'drizzle-orm';
+import { expireStalePending } from './guests';
 import {
   countActivePlayers,
   countAnswers,
+  countPendingGuests,
   getGame,
   getStandings,
   listActivePlayers,
@@ -25,7 +27,9 @@ export const isUuid = (value: string) => UUID.test(value);
 
 /**
  * Who is looking at this game: the host (host cookie for this game) or a
- * joined, non-kicked player (session cookie). Host wins if both exist.
+ * joined player (session cookie). Host wins if both exist.
+ * Pending/declined guests may still load state to wait or see the decline.
+ * Kicked players are rejected.
  */
 export async function resolveViewer(
   gameId: string,
@@ -46,9 +50,29 @@ export async function resolveViewer(
     return { ok: true, game, viewer: { role: 'host' } };
   if (!session) return { ok: false, error: 'unauthenticated' };
 
+  // Guest sessions are scoped to one game.
+  if (session.provider === 'guest' && session.gameId !== gameId) {
+    return { ok: false, error: 'forbidden' };
+  }
+
   const player = await findPlayer(gameId, session);
   if (!player) return { ok: false, error: 'forbidden' };
-  if (player.kickedAt) return { ok: false, error: 'kicked' };
+
+  if (player.status === 'pending') {
+    await expireStalePending(gameId);
+    const refreshed = await findPlayer(gameId, session);
+    if (!refreshed) return { ok: false, error: 'forbidden' };
+    if (refreshed.status === 'declined')
+      return { ok: true, game, viewer: { role: 'player', player: refreshed } };
+    if (refreshed.status === 'kicked') return { ok: false, error: 'kicked' };
+    return { ok: true, game, viewer: { role: 'player', player: refreshed } };
+  }
+
+  if (player.status === 'kicked' || player.kickedAt)
+    return { ok: false, error: 'kicked' };
+  if (player.status === 'declined')
+    return { ok: true, game, viewer: { role: 'player', player } };
+
   return { ok: true, game, viewer: { role: 'player', player } };
 }
 
@@ -66,13 +90,15 @@ export async function buildStateView(
   const showQuestion =
     question && game.status !== 'lobby' && game.status !== 'finished';
 
-  const [playerCount, answerCount, playerList] = await Promise.all([
-    countActivePlayers(db, game.id),
-    question && game.status !== 'lobby'
-      ? countAnswers(db, game.id, question.id)
-      : 0,
-    isHost ? listActivePlayers(db, game.id) : [],
-  ]);
+  const [playerCount, answerCount, playerList, pendingGuestCount] =
+    await Promise.all([
+      countActivePlayers(db, game.id),
+      question && game.status !== 'lobby'
+        ? countAnswers(db, game.id, question.id)
+        : 0,
+      isHost ? listActivePlayers(db, game.id) : [],
+      isHost ? countPendingGuests(db, game.id) : 0,
+    ]);
 
   const reveal =
     question && game.status === 'reveal'
@@ -92,26 +118,32 @@ export async function buildStateView(
   let me: GameStateView['me'] = null;
   if (viewer.role === 'player') {
     const { player } = viewer;
-    const [mine] = question
-      ? await db
-          .select({ accuracy: answers.accuracy, points: answers.points })
-          .from(answers)
-          .where(
-            and(
-              eq(answers.gameId, game.id),
-              eq(answers.questionId, question.id),
-              eq(answers.playerId, player.id),
-            ),
-          )
-          .limit(1)
-      : [];
+    const approved = player.status === 'approved';
+    const [mine] =
+      approved && question
+        ? await db
+            .select({ accuracy: answers.accuracy, points: answers.points })
+            .from(answers)
+            .where(
+              and(
+                eq(answers.gameId, game.id),
+                eq(answers.questionId, question.id),
+                eq(answers.playerId, player.id),
+              ),
+            )
+            .limit(1)
+        : [];
     const showResult =
-      game.status === 'reveal' || game.status === 'leaderboard';
-    const standing = standings.find((row) => row.id === player.id);
+      approved && (game.status === 'reveal' || game.status === 'leaderboard');
+    const standing = approved
+      ? standings.find((row) => row.id === player.id)
+      : undefined;
     me = {
       playerId: player.id,
       displayName: player.displayName,
       avatarUrl: player.avatarUrl,
+      provider: player.provider,
+      status: player.status,
       answeredCurrent: Boolean(mine) && game.status === 'question',
       lastResult:
         showResult && question
@@ -149,6 +181,7 @@ export async function buildStateView(
       : null,
     answerCount,
     playerCount,
+    pendingGuestCount,
     players: playerList,
     reveal,
     leaderboard,

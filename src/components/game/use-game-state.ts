@@ -103,6 +103,14 @@ export function useGameState(initial: GameStateView) {
     onResync: () => void resync(),
   });
 
+  // Pending guests poll /state every 2s as a fallback to realtime.
+  const guestStatus = state.me?.status;
+  useEffect(() => {
+    if (guestStatus !== 'pending') return;
+    const interval = setInterval(() => void resync(), 2000);
+    return () => clearInterval(interval);
+  }, [guestStatus, resync]);
+
   /** Server time now (epoch ms), corrected by the measured clock offset. */
   const serverNow = useCallback(() => Date.now() + offsetRef.current, []);
 

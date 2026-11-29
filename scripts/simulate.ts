@@ -400,6 +400,7 @@ async function main() {
         name: `Bot ${i + 1}`,
         cookie: `play_session=${token}`,
         skill: 0.9 - i * 0.25,
+        kind: 'oauth' as const,
       };
     }),
   );
@@ -424,7 +425,36 @@ async function main() {
     if (joined.status !== 200 || joined.data.gameId !== game.gameId)
       fail(`${bot.name} could not join`);
   }
-  ok(`${bots.length} bots joined`);
+  ok(`${bots.length} oauth bots joined`);
+
+  // Guest who will be approved, plus one who will be declined.
+  const guestJoin = await fetch(`${APP}/api/guest/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: APP },
+    body: JSON.stringify({ pin: game.pin, nickname: 'Guest Ace' }),
+  });
+  if (guestJoin.status !== 200)
+    fail(`guest join failed: ${guestJoin.status} ${await guestJoin.text()}`);
+  const guestCookie = guestJoin.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .find((value) => value.startsWith('play_session='));
+  if (!guestCookie) fail('guest join did not set a session cookie');
+  const guestBody = z
+    .object({ gameId: z.uuid(), playerId: z.uuid() })
+    .parse(await guestJoin.json());
+
+  const declinedJoin = await fetch(`${APP}/api/guest/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: APP },
+    body: JSON.stringify({ pin: game.pin, nickname: 'Guest Nope' }),
+  });
+  if (declinedJoin.status !== 200)
+    fail(`second guest join failed: ${declinedJoin.status}`);
+  const declinedBody = z
+    .object({ gameId: z.uuid(), playerId: z.uuid() })
+    .parse(await declinedJoin.json());
+  ok('two guests requested to join');
 
   const hostState = async () =>
     (
@@ -439,6 +469,35 @@ async function main() {
       `/api/games/${game.gameId}/host/${action}`,
       body,
     );
+
+  const pending = await cookieRequest<{ guests: { id: string }[] }>(
+    hostCookie,
+    `/api/games/${game.gameId}/guests/pending`,
+  );
+  if (pending.status !== 200 || pending.data.guests.length < 2)
+    fail(`expected pending guests, got ${JSON.stringify(pending.data)}`);
+
+  const approved = await host('approve_guest', {
+    playerId: guestBody.playerId,
+  });
+  if (approved.status !== 200)
+    fail(`approve guest failed: ${JSON.stringify(approved.data)}`);
+  const declined = await host('decline_guest', {
+    playerId: declinedBody.playerId,
+  });
+  if (declined.status !== 200)
+    fail(`decline guest failed: ${JSON.stringify(declined.data)}`);
+  ok('host approved one guest and declined the other');
+
+  const players = [
+    ...bots,
+    {
+      name: 'Guest Ace',
+      cookie: guestCookie,
+      skill: 0.85,
+      kind: 'guest' as const,
+    },
+  ];
 
   const started = await host('start', {
     expected: { status: 'lobby', questionIndex: null },
@@ -470,7 +529,7 @@ async function main() {
     if (early.status !== 409)
       fail(`early close without force should be refused, got ${early.status}`);
 
-    for (const bot of bots) {
+    for (const bot of players) {
       await sleep(150 + Math.random() * 400);
       const payload = botAnswer(question, bot.skill);
       const answered = await cookieRequest(
@@ -545,6 +604,23 @@ async function main() {
       log(
         `  curl -X POST -H "Authorization: Bearer $CRON_SECRET" ${APP}/api/cron/deliver-results`,
       );
+    } else {
+      const results = z
+        .object({
+          players: z.array(
+            z.object({
+              provider: z.string(),
+              displayName: z.string(),
+            }),
+          ),
+        })
+        .parse(payload);
+      const guest = results.players.find((p) => p.provider === 'guest');
+      if (!guest || guest.displayName !== 'Guest Ace')
+        fail('results payload missing the approved guest');
+      if (results.players.some((p) => p.displayName === 'Guest Nope'))
+        fail('declined guest must not appear in results');
+      ok('results include the approved guest (provider: guest)');
     }
     receiver.close();
   }

@@ -23,6 +23,18 @@ describe('tokens', () => {
     expect(await verifyPlayerSession(secret, token)).toEqual(session);
   });
 
+  it('round-trips a guest session scoped to a game', async () => {
+    const session = {
+      provider: 'guest' as const,
+      providerUserId: gameId,
+      displayName: 'ضيف',
+      avatarUrl: null,
+      gameId,
+    };
+    const token = await signPlayerSession(secret, session);
+    expect(await verifyPlayerSession(secret, token)).toEqual(session);
+  });
+
   it('rejects a token signed with another secret', async () => {
     const token = await signHostLinkToken('o'.repeat(32), {
       gameId,

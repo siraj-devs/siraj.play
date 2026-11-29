@@ -8,10 +8,17 @@ import type {
 /**
  * Broadcast on `game:{gameId}`. Only the server publishes. Never put correct
  * answers in anything but `reveal`, and never per-player answers.
+ * Guest join events never include nicknames — hosts fetch those via the API.
  */
 export type GameEvent =
   | { type: 'player_joined'; player: PublicPlayer; playerCount: number }
   | { type: 'player_left'; playerId: string; playerCount: number }
+  | { type: 'join_request_count'; count: number }
+  | {
+      type: 'join_decision';
+      playerId: string;
+      decision: 'approved' | 'declined';
+    }
   | { type: 'game_started' }
   | {
       type: 'question_started';
@@ -44,6 +51,8 @@ export type GameEventType = GameEvent['type'];
 export const GAME_EVENT_TYPES: readonly GameEventType[] = [
   'player_joined',
   'player_left',
+  'join_request_count',
+  'join_decision',
   'game_started',
   'question_started',
   'answer_count',

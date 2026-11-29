@@ -16,6 +16,7 @@ const lobby: GameStateView = {
   questionDeadlineAt: null,
   answerCount: 0,
   playerCount: 1,
+  pendingGuestCount: 0,
   players: [],
   reveal: null,
   leaderboard: null,
@@ -23,6 +24,8 @@ const lobby: GameStateView = {
     playerId: 'p1',
     displayName: 'me',
     avatarUrl: null,
+    provider: '42',
+    status: 'approved',
     answeredCurrent: false,
     lastResult: null,
     score: 0,
@@ -88,7 +91,12 @@ describe('applyGameEvent', () => {
 
   it('host keeps a deduplicated player list', () => {
     const host = { ...lobby, role: 'host' as const, me: null };
-    const player = { id: 'p2', displayName: 'b', avatarUrl: null };
+    const player = {
+      id: 'p2',
+      displayName: 'b',
+      avatarUrl: null,
+      provider: 'discord' as const,
+    };
     const once = applyGameEvent(host, {
       type: 'player_joined',
       player,
@@ -114,5 +122,37 @@ describe('applyGameEvent', () => {
     expect(
       applyGameEvent(finished, { type: 'question_closed', questionIndex: 0 }),
     ).toBe(finished);
+  });
+
+  it('join_request_count updates the host only', () => {
+    const host = { ...lobby, role: 'host' as const, me: null };
+    expect(
+      applyGameEvent(host, { type: 'join_request_count', count: 3 })
+        .pendingGuestCount,
+    ).toBe(3);
+    expect(
+      applyGameEvent(lobby, { type: 'join_request_count', count: 3 }),
+    ).toBe(lobby);
+  });
+
+  it('join_decision updates the matching guest', () => {
+    const pending = {
+      ...lobby,
+      me: { ...lobby.me!, status: 'pending' as const },
+    };
+    expect(
+      applyGameEvent(pending, {
+        type: 'join_decision',
+        playerId: 'p1',
+        decision: 'approved',
+      }).me?.status,
+    ).toBe('approved');
+    expect(
+      applyGameEvent(pending, {
+        type: 'join_decision',
+        playerId: 'other',
+        decision: 'declined',
+      }),
+    ).toBe(pending);
   });
 });

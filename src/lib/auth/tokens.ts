@@ -60,17 +60,38 @@ async function verify<T>(
 
 // Player session ---------------------------------------------------------
 
-const providerSchema = z.enum([
-  '42',
-  'discord',
-]) satisfies z.ZodType<PlayerProvider>;
+const oauthProviderSchema = z.enum(['42', 'discord']);
 
-const playerSessionSchema = z.object({
-  provider: providerSchema,
-  providerUserId: z.string().min(1).max(100),
-  displayName: z.string().min(1).max(100),
-  avatarUrl: z.url().max(2000).nullable(),
-});
+const playerSessionSchema = z.discriminatedUnion('provider', [
+  z.object({
+    provider: oauthProviderSchema,
+    providerUserId: z.string().min(1).max(100),
+    displayName: z.string().min(1).max(100),
+    avatarUrl: z.url().max(2000).nullable(),
+  }),
+  z.object({
+    provider: z.literal('guest'),
+    providerUserId: z.uuid(),
+    displayName: z.string().min(1).max(100),
+    avatarUrl: z.null(),
+    /** Guest sessions are valid for this game only. */
+    gameId: z.uuid(),
+  }),
+]) satisfies z.ZodType<
+  | {
+      provider: Exclude<PlayerProvider, 'guest'>;
+      providerUserId: string;
+      displayName: string;
+      avatarUrl: string | null;
+    }
+  | {
+      provider: 'guest';
+      providerUserId: string;
+      displayName: string;
+      avatarUrl: null;
+      gameId: string;
+    }
+>;
 export type PlayerSession = z.infer<typeof playerSessionSchema>;
 
 export const signPlayerSession = (secret: string, session: PlayerSession) =>
@@ -107,7 +128,7 @@ export const verifyHostSession = (secret: string, token: string | undefined) =>
 // OAuth state ----------------------------------------------------------------
 
 const oauthStateSchema = z.object({
-  provider: providerSchema,
+  provider: oauthProviderSchema,
   state: z.string().min(16),
   codeVerifier: z.string().min(43).nullable(),
   next: z.string(),

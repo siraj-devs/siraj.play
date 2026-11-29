@@ -3,8 +3,8 @@ import 'server-only';
 import type { DbOrTx } from '@/db';
 import { answers, games, players, type GameRow } from '@/db/schema';
 import { rankLeaderboard, type RankedEntry } from '@/lib/scoring';
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
-import type { LeaderboardEntry, PublicPlayer } from './types';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
+import type { LeaderboardEntry, PendingGuest, PublicPlayer } from './types';
 
 export async function getGame(
   db: DbOrTx,
@@ -31,8 +31,9 @@ export async function lockGame(
   return game ?? null;
 }
 
+/** Approved players only — never pending, declined, or kicked. */
 const activePlayer = (gameId: string) =>
-  and(eq(players.gameId, gameId), isNull(players.kickedAt));
+  and(eq(players.gameId, gameId), eq(players.status, 'approved'));
 
 export async function countActivePlayers(
   db: DbOrTx,
@@ -54,13 +55,48 @@ export async function listActivePlayers(
       id: players.id,
       displayName: players.displayName,
       avatarUrl: players.avatarUrl,
+      provider: players.provider,
     })
     .from(players)
     .where(activePlayer(gameId))
     .orderBy(asc(players.joinedAt));
 }
 
-/** Answers from active (not kicked) players for one question. */
+export async function countPendingGuests(
+  db: DbOrTx,
+  gameId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(players)
+    .where(and(eq(players.gameId, gameId), eq(players.status, 'pending')));
+  return row?.value ?? 0;
+}
+
+export async function listPendingGuestRows(db: DbOrTx, gameId: string) {
+  return db
+    .select({
+      id: players.id,
+      displayName: players.displayName,
+      requestedAt: players.requestedAt,
+      status: players.status,
+    })
+    .from(players)
+    .where(and(eq(players.gameId, gameId), eq(players.status, 'pending')))
+    .orderBy(asc(players.requestedAt));
+}
+
+export const toPendingGuest = (row: {
+  id: string;
+  displayName: string;
+  requestedAt: Date;
+}): PendingGuest => ({
+  id: row.id,
+  displayName: row.displayName,
+  requestedAt: row.requestedAt.getTime(),
+});
+
+/** Answers from approved players for one question. */
 export async function countAnswers(
   db: DbOrTx,
   gameId: string,
@@ -74,7 +110,7 @@ export async function countAnswers(
       and(
         eq(answers.gameId, gameId),
         eq(answers.questionId, questionId),
-        isNull(players.kickedAt),
+        eq(players.status, 'approved'),
       ),
     );
   return row?.value ?? 0;
@@ -93,7 +129,7 @@ export async function listAnswers(
       and(
         eq(answers.gameId, gameId),
         eq(answers.questionId, questionId),
-        isNull(players.kickedAt),
+        eq(players.status, 'approved'),
       ),
     );
 }
@@ -102,7 +138,7 @@ export type StandingRow = RankedEntry<
   LeaderboardEntry & { provider: string; providerUserId: string }
 >;
 
-/** Full ranked standings of active players. */
+/** Full ranked standings of approved players. */
 export async function getStandings(
   db: DbOrTx,
   gameId: string,
@@ -138,6 +174,7 @@ export const toLeaderboardEntry = (row: StandingRow): LeaderboardEntry => ({
   id: row.id,
   displayName: row.displayName,
   avatarUrl: row.avatarUrl,
+  provider: row.provider as LeaderboardEntry['provider'],
   rank: row.rank,
   score: row.score,
   correctCount: row.correctCount,

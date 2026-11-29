@@ -2,10 +2,10 @@
  * Client-safe views of a game. Nothing here may carry correct answers except
  * `QuestionReveal`, which is only sent once a question is closed.
  */
-import type { GameStatus } from '@/db/schema';
+import type { GameStatus, PlayerProvider, PlayerStatus } from '@/db/schema';
 import type { GameSnapshotQuestionType } from '@/types/game-snapshot';
 
-export type { GameStatus };
+export type { GameStatus, PlayerProvider, PlayerStatus };
 
 export type PublicOption = { id: string; text: string };
 
@@ -60,6 +60,13 @@ export type PublicPlayer = {
   id: string;
   displayName: string;
   avatarUrl: string | null;
+  provider: PlayerProvider;
+};
+
+export type PendingGuest = {
+  id: string;
+  displayName: string;
+  requestedAt: number;
 };
 
 export type LeaderboardEntry = PublicPlayer & {
@@ -93,6 +100,8 @@ export type GameStateView = {
   questionDeadlineAt: number | null;
   answerCount: number;
   playerCount: number;
+  /** Host only: count of pending guest requests (names via listPendingGuests). */
+  pendingGuestCount: number;
   /** Host only (players get the count). */
   players: PublicPlayer[];
   reveal: QuestionReveal | null;
@@ -101,6 +110,9 @@ export type GameStateView = {
     playerId: string;
     displayName: string;
     avatarUrl: string | null;
+    provider: PlayerProvider;
+    /** Join approval status (guests may be pending/declined). */
+    status: PlayerStatus;
     answeredCurrent: boolean;
     lastResult: MyResult | null;
     score: number;
@@ -116,7 +128,11 @@ export const API_ERROR_CODES = [
   'invalid_pin',
   'rate_limited',
   'kicked',
+  'declined',
   'game_full',
+  'pending_full',
+  'nickname_invalid',
+  'nickname_taken',
   'not_joinable',
   'question_closed',
   'already_answered',
@@ -134,3 +150,6 @@ export type ApiError = {
   message?: string;
   retryInMs?: number;
 };
+
+export type Result<T> =
+  ({ ok: true } & T) | { ok: false; error: ApiErrorCode; retryInMs?: number };

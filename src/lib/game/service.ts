@@ -21,9 +21,12 @@ import { parseAnswerPayload, scoreAnswer } from '@/lib/scoring';
 import type { GameSnapshot } from '@/types/game-snapshot';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
+import { approveAllGuests, approveGuest, declineGuest } from './guests';
+import { MAX_PLAYERS_PER_GAME } from './player-status';
 import {
   countActivePlayers,
   countAnswers,
+  countPendingGuests,
   getGame,
   getStandings,
   listAnswers,
@@ -38,11 +41,11 @@ import {
   type Expected,
   type Transition,
 } from './state-machine';
-import type { ApiErrorCode } from './types';
+import type { ApiErrorCode, Result } from './types';
 import { buildReveal, findQuestion, toPublicQuestion } from './views';
 
-export type Result<T> =
-  ({ ok: true } & T) | { ok: false; error: ApiErrorCode; retryInMs?: number };
+export { MAX_PLAYERS_PER_GAME };
+export type { Result };
 
 const fail = (error: ApiErrorCode, retryInMs?: number) =>
   ({
@@ -50,8 +53,6 @@ const fail = (error: ApiErrorCode, retryInMs?: number) =>
     error,
     ...(retryInMs !== undefined ? { retryInMs } : {}),
   }) as const;
-
-export const MAX_PLAYERS_PER_GAME = 300;
 
 // Create ---------------------------------------------------------------------
 
@@ -158,7 +159,9 @@ export async function joinGame(
       ),
     )
     .limit(1);
-  if (current?.kickedAt) return fail('kicked');
+  if (session.provider === 'guest') return fail('forbidden');
+
+  if (current?.status === 'kicked' || current?.kickedAt) return fail('kicked');
   if (current) return { ok: true, gameId: game.id };
 
   if ((await countActivePlayers(db, game.id)) >= MAX_PLAYERS_PER_GAME) {
@@ -166,7 +169,8 @@ export async function joinGame(
   }
 
   // Late joins are clean: past questions simply score 0, and the current
-  // question can still be answered before its deadline.
+  // question can still be answered before its deadline. OAuth players are
+  // approved immediately — guests use joinAsGuest instead.
   const [row] = await db
     .insert(players)
     .values({
@@ -175,6 +179,9 @@ export async function joinGame(
       providerUserId: session.providerUserId,
       displayName: session.displayName,
       avatarUrl: session.avatarUrl,
+      status: 'approved',
+      requestedAt: sql`now()`,
+      decidedAt: sql`now()`,
     })
     .onConflictDoNothing({
       target: [players.gameId, players.provider, players.providerUserId],
@@ -188,6 +195,7 @@ export async function joinGame(
         id: row.id,
         displayName: row.displayName,
         avatarUrl: row.avatarUrl,
+        provider: row.provider,
       },
       playerCount: await countActivePlayers(db, game.id),
     });
@@ -224,6 +232,8 @@ export async function submitAnswer({
   questionId: string;
   payload: unknown;
 }): Promise<Result<{ questionIndex: number }>> {
+  if (player.status !== 'approved') return fail('forbidden');
+
   const result = await db.transaction(async (tx) => {
     // Shared lock: answers run concurrently, but never interleave with a close.
     const [game] = await tx
@@ -447,7 +457,10 @@ export type HostActionInput =
   | { action: 'close'; expected?: Expected; force?: boolean }
   | { action: 'next'; expected?: Expected }
   | { action: 'end' }
-  | { action: 'kick'; playerId: string };
+  | { action: 'kick'; playerId: string }
+  | { action: 'approve_guest'; playerId: string }
+  | { action: 'decline_guest'; playerId: string }
+  | { action: 'approve_all_guests' };
 
 /**
  * Runs a host action in one transaction with the game row locked, so
@@ -458,6 +471,21 @@ export async function hostAction(
   input: HostActionInput,
 ): Promise<Result<{ changed: boolean; finished: boolean }>> {
   if (input.action === 'kick') return kickPlayer(gameId, input.playerId);
+  if (input.action === 'approve_guest') {
+    const result = await approveGuest(gameId, input.playerId);
+    if (!result.ok) return result;
+    return { ok: true, changed: result.changed, finished: false };
+  }
+  if (input.action === 'decline_guest') {
+    const result = await declineGuest(gameId, input.playerId);
+    if (!result.ok) return result;
+    return { ok: true, changed: result.changed, finished: false };
+  }
+  if (input.action === 'approve_all_guests') {
+    const result = await approveAllGuests(gameId);
+    if (!result.ok) return result;
+    return { ok: true, changed: result.changed, finished: false };
+  }
 
   const result = await db.transaction(async (tx) => {
     const game = await lockGame(tx, gameId);
@@ -513,12 +541,16 @@ async function kickPlayer(
 ): Promise<Result<{ changed: boolean; finished: boolean }>> {
   const [kicked] = await db
     .update(players)
-    .set({ kickedAt: sql`now()` })
+    .set({
+      status: 'kicked',
+      decidedAt: sql`now()`,
+      kickedAt: sql`now()`,
+    })
     .where(
       and(
         eq(players.id, playerId),
         eq(players.gameId, gameId),
-        sql`${players.kickedAt} is null`,
+        ne(players.status, 'kicked'),
       ),
     )
     .returning({ id: players.id });
@@ -528,11 +560,15 @@ async function kickPlayer(
       ? { ok: true, changed: false, finished: false }
       : fail('not_found');
   }
-  await publish(gameId, {
-    type: 'player_left',
-    playerId,
-    playerCount: await countActivePlayers(db, gameId),
-  });
+  const [pendingCount, playerCount] = await Promise.all([
+    countPendingGuests(db, gameId),
+    countActivePlayers(db, gameId),
+  ]);
+  await publish(
+    gameId,
+    { type: 'player_left', playerId, playerCount },
+    { type: 'join_request_count', count: pendingCount },
+  );
   return { ok: true, changed: true, finished: false };
 }
 
