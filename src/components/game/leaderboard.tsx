@@ -23,7 +23,7 @@ export function Leaderboard({
             'flex animate-slide-up items-center gap-3 rounded-xl border bg-card px-4 shadow-sm',
             large ? 'py-4 text-2xl' : 'py-3 text-lg',
             entry.id === highlightId
-              ? 'border-primary ring-2 ring-primary'
+              ? 'border-brand-600 ring-2 ring-brand-500'
               : 'border-border',
           )}
         >

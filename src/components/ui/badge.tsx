@@ -2,8 +2,9 @@ import type { ComponentProps } from 'react';
 import { cn } from './cn';
 
 const variants = {
-  default: 'bg-primary text-primary-foreground',
-  secondary: 'bg-secondary text-secondary-foreground',
+  /** Small text: brand-700 for AA contrast with white. */
+  default: 'bg-brand-700 text-white',
+  secondary: 'bg-brand-100 text-brand-800',
   outline: 'border border-border text-foreground',
   success: 'bg-success text-success-foreground',
   destructive: 'bg-destructive text-destructive-foreground',

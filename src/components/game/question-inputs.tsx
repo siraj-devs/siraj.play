@@ -3,7 +3,6 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/cn';
 import type { PublicQuestion } from '@/lib/game/types';
-import { useI18n } from '@/lib/i18n/client';
 import type { AnswerPayload } from '@/lib/scoring/payload';
 import { useId, useRef, useState, type PointerEvent } from 'react';
 import { AnswerShape, tileColor } from './answer-shape';
@@ -64,7 +63,6 @@ export function MultiChoiceInput({
   submitting,
   onSubmit,
 }: InputProps<ChoiceQuestion>) {
-  const { t } = useI18n();
   const [selected, setSelected] = useState<string[]>([]);
   const toggle = (id: string) =>
     setSelected((current) =>
@@ -84,7 +82,7 @@ export function MultiChoiceInput({
     >
       <fieldset className="grid grid-cols-2 gap-3" disabled={disabled}>
         <legend className="mb-2 font-semibold text-muted-foreground">
-          {t.player.selectAll}
+          اختر كل الإجابات الصحيحة
         </legend>
         {question.options.map((option, index) => {
           const checked = selected.includes(option.id);
@@ -112,7 +110,7 @@ export function MultiChoiceInput({
       </fieldset>
       <div className="flex items-center justify-between gap-3">
         <span aria-live="polite" className="text-muted-foreground">
-          {t.player.selected(selected.length)}
+          {`تم اختيار ${selected.length}`}
         </span>
         <Button
           type="submit"
@@ -120,7 +118,7 @@ export function MultiChoiceInput({
           disabled={disabled || selected.length === 0}
           loading={submitting}
         >
-          {submitting ? t.player.submitting : t.player.submit}
+          {submitting ? 'جارٍ الإرسال…' : 'إرسال'}
         </Button>
       </div>
     </form>
@@ -134,7 +132,6 @@ export function PuzzleInput({
   submitting,
   onSubmit,
 }: InputProps<PuzzleQuestion>) {
-  const { t } = useI18n();
   const [order, setOrder] = useState(question.items);
   const [announcement, setAnnouncement] = useState('');
   const [dragging, setDragging] = useState<string | null>(null);
@@ -169,7 +166,7 @@ export function PuzzleInput({
       }}
     >
       <p className="font-semibold text-muted-foreground">
-        {t.player.puzzleHint}
+        رتّب العناصر بالترتيب الصحيح
       </p>
       <ol ref={listRef} className="flex flex-col gap-2">
         {order.map((item, index) => (
@@ -181,7 +178,7 @@ export function PuzzleInput({
             className={cn(
               'flex items-center gap-2 rounded-xl border-2 bg-card p-2 ps-3 shadow-sm transition-shadow',
               dragging === item.id
-                ? 'border-primary shadow-lg'
+                ? 'border-brand-600 shadow-lg'
                 : 'border-border',
             )}
           >
@@ -203,7 +200,7 @@ export function PuzzleInput({
               variant="outline"
               size="icon"
               disabled={disabled || index === 0}
-              aria-label={t.player.moveUp(item.text)}
+              aria-label={`تحريك «${item.text}» للأعلى`}
               onClick={() => move(index, index - 1)}
             >
               <span aria-hidden="true">▲</span>
@@ -212,7 +209,7 @@ export function PuzzleInput({
               variant="outline"
               size="icon"
               disabled={disabled || index === order.length - 1}
-              aria-label={t.player.moveDown(item.text)}
+              aria-label={`تحريك «${item.text}» للأسفل`}
               onClick={() => move(index, index + 1)}
             >
               <span aria-hidden="true">▼</span>
@@ -230,7 +227,7 @@ export function PuzzleInput({
         loading={submitting}
         className="self-end"
       >
-        {submitting ? t.player.submitting : t.player.submit}
+        {submitting ? 'جارٍ الإرسال…' : 'إرسال'}
       </Button>
     </form>
   );
@@ -257,7 +254,6 @@ export function SliderInput({
   submitting,
   onSubmit,
 }: InputProps<SliderQuestion>) {
-  const { t } = useI18n();
   const id = useId();
   const { min, max, step, unit } = question.slider;
   const midpoint = min + Math.round((max - min) / 2 / step) * step;
@@ -276,7 +272,7 @@ export function SliderInput({
       }}
     >
       <label htmlFor={id} className="font-semibold text-muted-foreground">
-        {t.player.sliderLabel}
+        اختر قيمة
       </label>
       <output
         htmlFor={id}
@@ -296,7 +292,7 @@ export function SliderInput({
         disabled={disabled}
         aria-valuetext={label}
         onChange={(event) => setValue(Number(event.target.value))}
-        className="h-3 w-full cursor-pointer accent-primary"
+        className="h-3 w-full cursor-pointer accent-brand-600"
       />
       <div
         className="flex justify-between text-sm text-muted-foreground tabular-nums"
@@ -312,7 +308,7 @@ export function SliderInput({
         loading={submitting}
         className="self-end"
       >
-        {submitting ? t.player.submitting : t.player.submit}
+        {submitting ? 'جارٍ الإرسال…' : 'إرسال'}
       </Button>
     </form>
   );

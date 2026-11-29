@@ -3,8 +3,8 @@ import { cn } from './cn';
 import { Spinner } from './spinner';
 
 const variants = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+  primary: 'text-white',
+  secondary: 'bg-brand-100 text-brand-800 hover:bg-brand-200',
   outline: 'border border-border bg-card hover:bg-muted',
   ghost: 'hover:bg-muted',
   destructive:
@@ -22,6 +22,15 @@ const sizes = {
   icon: 'size-11',
 } as const;
 
+/** brand-700 for small text (AA); brand-600 (#119773) for large/bold CTAs. */
+const primaryFill: Record<keyof typeof sizes, string> = {
+  sm: 'bg-brand-700 hover:bg-brand-800',
+  md: 'bg-brand-700 hover:bg-brand-800',
+  lg: 'bg-brand-600 hover:bg-brand-700',
+  xl: 'bg-brand-600 hover:bg-brand-700',
+  icon: 'bg-brand-700 hover:bg-brand-800',
+};
+
 export type ButtonProps = ComponentProps<'button'> & {
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
@@ -38,6 +47,7 @@ export function buttonClasses({
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     'disabled:pointer-events-none disabled:opacity-50',
     variants[variant],
+    variant === 'primary' && primaryFill[size],
     sizes[size],
     className,
   );

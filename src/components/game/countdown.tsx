@@ -1,7 +1,6 @@
 'use client';
 
 import { cn } from '@/components/ui/cn';
-import { useI18n } from '@/lib/i18n/client';
 
 const ANNOUNCE_AT = new Set([30, 20, 10, 5, 3, 2, 1, 0]);
 
@@ -18,7 +17,6 @@ export function Countdown({
   totalMs: number;
   size?: 'md' | 'lg';
 }) {
-  const { t } = useI18n();
   const seconds = Math.ceil(remainingMs / 1000);
   const fraction = totalMs > 0 ? Math.min(1, remainingMs / totalMs) : 0;
   const radius = 44;
@@ -51,7 +49,7 @@ export function Countdown({
           strokeDashoffset={circumference * (1 - fraction)}
           className={cn(
             'fill-none transition-[stroke-dashoffset] duration-300 ease-linear',
-            urgent ? 'stroke-destructive' : 'stroke-primary',
+            urgent ? 'stroke-destructive' : 'stroke-brand-600',
           )}
         />
       </svg>
@@ -72,7 +70,7 @@ export function Countdown({
         aria-atomic="true"
       >
         {ANNOUNCE_AT.has(seconds)
-          ? `${t.player.timeLeft}: ${t.common.seconds(seconds)}`
+          ? `الوقت المتبقي: ${seconds} ث`
           : ''}
       </span>
     </div>

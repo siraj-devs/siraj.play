@@ -1,13 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from './lib/i18n/config';
 
-const HOST_LINK = /^\/(?:(?:ar|en)\/)?host\/([^/]+)\/?$/;
+const HOST_LINK = /^\/host\/([^/]+)\/?$/;
 
 /**
- * - `/host/{id}?token=…` (the base app's hostUrl) goes to the token exchange,
- *   which sets the host cookie and redirects without the token.
- * - Every other page is rewritten to `/{locale}/…` from the locale cookie
- *   (Arabic by default), so public URLs never carry a locale prefix.
+ * `/host/{id}?token=…` (the base app's hostUrl) goes to the token exchange,
+ * which sets the host cookie and redirects without the token.
  */
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
@@ -21,13 +18,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (isLocale(pathname.split('/')[1])) return NextResponse.next();
-
-  const cookie = request.cookies.get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(cookie) ? cookie : DEFAULT_LOCALE;
-  const url = request.nextUrl.clone();
-  url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
-  return NextResponse.rewrite(url);
+  return NextResponse.next();
 }
 
 export const config = {

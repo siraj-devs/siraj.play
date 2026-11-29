@@ -2,7 +2,6 @@
 
 import { cn } from '@/components/ui/cn';
 import type { PublicQuestion, QuestionReveal } from '@/lib/game/types';
-import { useI18n } from '@/lib/i18n/client';
 import { AnswerShape, tileColor } from './answer-shape';
 import { formatSliderValue } from './question-inputs';
 
@@ -14,7 +13,6 @@ export function RevealPanel({
   question: PublicQuestion;
   reveal: QuestionReveal;
 }) {
-  const { t } = useI18n();
   const { distribution } = reveal;
 
   return (
@@ -29,7 +27,7 @@ export function RevealPanel({
 
       {question.type === 'puzzle' && reveal.correctOrder && (
         <div>
-          <h3 className="mb-3 text-2xl font-bold">{t.host.correctOrder}</h3>
+          <h3 className="mb-3 text-2xl font-bold">الترتيب الصحيح</h3>
           <ol className="flex flex-col gap-2">
             {reveal.correctOrder.map((item, index) => (
               <li
@@ -56,11 +54,7 @@ export function RevealPanel({
       )}
 
       <p className="text-xl font-semibold text-muted-foreground">
-        {t.host.distribution(
-          distribution.correct,
-          distribution.partial,
-          distribution.wrong,
-        )}
+        {`صحيحة ${distribution.correct} · جزئية ${distribution.partial} · خاطئة ${distribution.wrong}`}
       </p>
       {reveal.explanation && (
         <p className="rounded-xl bg-muted p-4 text-xl">{reveal.explanation}</p>
@@ -78,7 +72,6 @@ function ChoiceDistribution({
   counts: Record<string, number>;
   correct: Set<string>;
 }) {
-  const { t } = useI18n();
   const max = Math.max(1, ...Object.values(counts));
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -103,7 +96,7 @@ function ChoiceDistribution({
             <span className="relative flex-1 break-words">{option.text}</span>
             {isCorrect && (
               <span className="relative rounded-full bg-white px-3 py-1 text-base text-foreground">
-                ✓ <span className="sr-only">{t.host.correctAnswer}</span>
+                ✓ <span className="sr-only">الإجابة الصحيحة</span>
               </span>
             )}
             <span className="relative tabular-nums">{count}</span>
@@ -125,21 +118,21 @@ function SliderDistribution({
   correctValue: number;
   tolerance: number;
 }) {
-  const { t } = useI18n();
   const range = slider.max - slider.min || 1;
   const at = (value: number) => `${((value - slider.min) / range) * 100}%`;
+  const correctLabel = formatSliderValue(
+    correctValue,
+    slider.step,
+    slider.unit,
+  );
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-3xl font-bold">
-        {t.host.correctValue(
-          formatSliderValue(correctValue, slider.step, slider.unit),
-        )}{' '}
+        {`القيمة الصحيحة: ${correctLabel}`}{' '}
         {tolerance > 0 && (
           <span className="text-xl text-muted-foreground">
-            {t.host.tolerance(
-              formatSliderValue(tolerance, slider.step, slider.unit),
-            )}
+            {`(± ${formatSliderValue(tolerance, slider.step, slider.unit)})`}
           </span>
         )}
       </p>
@@ -162,7 +155,7 @@ function SliderDistribution({
         {values.map((value, index) => (
           <span
             key={index}
-            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/70"
+            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600/70"
             style={{ left: at(value) }}
           />
         ))}

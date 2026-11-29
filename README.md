@@ -11,7 +11,8 @@ big screen, and the final results are sent back to the base app.
   project, accessed only by the `game_app` role.
 - Supabase Realtime **Broadcast** for live updates (anon key only). No Supabase
   Auth, no supabase-js data access, no service role key.
-- Arabic first (RTL), English second.
+- Arabic only (RTL). UI copy is inlined in React components under `src/`. Brand color
+  `#119773` (`brand-600`); see `src/app/globals.css`.
 
 ## Setup
 
@@ -238,8 +239,9 @@ Discord stay the primary way in on `/login`; below them a secondary link opens
 Limits and rules:
 
 - Nicknames: 2–20 chars after trim/collapse, at least one letter or digit
-  (Arabic/Latin), no control/zero-width chars, basic Arabic/English profanity
-  filter, unique per game case-insensitively among non-declined players.
+  (Arabic/Latin input allowed; messages are Arabic), no control/zero-width
+  chars, basic Arabic/English-word profanity filter, unique per game
+  case-insensitively among non-declined players.
 - At most 20 pending requests per game. Pending older than 10 minutes expire
   lazily (treated as declined when listed or checked).
 - Only `status: 'approved'` players appear in lists, answer counts, “all

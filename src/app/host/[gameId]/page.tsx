@@ -9,12 +9,9 @@ import {
 } from '@/components/ui/card';
 import env from '@/env';
 import { buildStateView, resolveViewer } from '@/lib/game/state';
-import { getDictionary, isLocale } from '@/lib/i18n';
 import { Suspense } from 'react';
 
-export default function HostPage({
-  params,
-}: PageProps<'/[locale]/host/[gameId]'>) {
+export default function HostPage({ params }: PageProps<'/host/[gameId]'>) {
   return (
     <Suspense fallback={<PageLoading />}>
       <HostLoader params={params} />
@@ -25,10 +22,9 @@ export default function HostPage({
 async function HostLoader({
   params,
 }: {
-  params: PageProps<'/[locale]/host/[gameId]'>['params'];
+  params: PageProps<'/host/[gameId]'>['params'];
 }) {
-  const { locale, gameId } = await params;
-  const t = getDictionary(isLocale(locale) ? locale : 'ar');
+  const { gameId } = await params;
   const resolved = await resolveViewer(gameId);
 
   if (!resolved.ok || resolved.viewer.role !== 'host') {
@@ -36,9 +32,10 @@ async function HostLoader({
       <main className="flex min-h-dvh items-center justify-center p-6">
         <Card className="max-w-lg text-center">
           <CardHeader>
-            <CardTitle className="text-2xl">{t.host.noAccessTitle}</CardTitle>
+            <CardTitle className="text-2xl">رابط المضيف غير صالح</CardTitle>
             <CardDescription className="text-base">
-              {t.host.noAccessBody}
+              انتهت صلاحية الرابط. افتح اللعبة من جديد من لوحة التحكم للحصول
+              على رابط جديد.
             </CardDescription>
           </CardHeader>
           <CardContent />

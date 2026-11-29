@@ -4,8 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJson, postJson } from '@/lib/api-client';
 import type { PendingGuest } from '@/lib/game/types';
-import { useI18n } from '@/lib/i18n/client';
 import { useEffect, useState } from 'react';
+
+function requestAge(seconds: number) {
+  return seconds < 60
+    ? `منذ ${seconds} ث`
+    : `منذ ${Math.floor(seconds / 60)} د`;
+}
 
 export function HostGuestRequests({
   gameId,
@@ -16,7 +21,6 @@ export function HostGuestRequests({
   pendingCount: number;
   onChanged: () => void;
 }) {
-  const { t } = useI18n();
   const [guests, setGuests] = useState<PendingGuest[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -64,7 +68,7 @@ export function HostGuestRequests({
           id="guest-requests"
           className="flex items-center gap-2 text-xl font-bold"
         >
-          {t.host.requestsTitle}
+          طلبات الانضمام
           <Badge variant="default" className="tabular-nums">
             {pendingCount}
           </Badge>
@@ -76,12 +80,12 @@ export function HostGuestRequests({
             loading={busy === 'approve_all_guests'}
             onClick={() => void act('approve_all_guests')}
           >
-            {t.host.acceptAll}
+            قبول الكل
           </Button>
         )}
       </div>
       {guests.length === 0 ? (
-        <p className="text-muted-foreground">{t.host.requestsEmpty}</p>
+        <p className="text-muted-foreground">لا توجد طلبات معلّقة</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {guests.map((guest) => {
@@ -97,7 +101,7 @@ export function HostGuestRequests({
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{guest.displayName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {t.host.requestAge(ageSec)}
+                    {requestAge(ageSec)}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -106,7 +110,7 @@ export function HostGuestRequests({
                     loading={busy === guest.id}
                     onClick={() => void act('approve_guest', guest.id)}
                   >
-                    {t.host.accept}
+                    قبول
                   </Button>
                   <Button
                     size="sm"
@@ -114,7 +118,7 @@ export function HostGuestRequests({
                     disabled={busy === guest.id}
                     onClick={() => void act('decline_guest', guest.id)}
                   >
-                    {t.host.decline}
+                    رفض
                   </Button>
                 </div>
               </li>

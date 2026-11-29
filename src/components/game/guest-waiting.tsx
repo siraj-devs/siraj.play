@@ -3,21 +3,21 @@
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { postJson } from '@/lib/api-client';
-import { useI18n } from '@/lib/i18n/client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export function GuestWaiting({ displayName }: { displayName: string }) {
-  const { t } = useI18n();
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <Spinner className="size-10" />
-      <h2 className="text-2xl font-bold">{t.guest.waitingTitle}</h2>
+      <h2 className="text-2xl font-bold">بانتظار موافقة المضيف</h2>
       <p className="text-lg font-semibold">{displayName}</p>
-      <p className="text-muted-foreground">{t.guest.waitingBody}</p>
+      <p className="text-muted-foreground">
+        سيظهر اسمك في اللعبة بعد الموافقة.
+      </p>
       <Button
         variant="outline"
         loading={pending}
@@ -31,21 +31,22 @@ export function GuestWaiting({ displayName }: { displayName: string }) {
           }
         }}
       >
-        {pending ? t.guest.cancelling : t.guest.cancel}
+        {pending ? 'جارٍ الإلغاء…' : 'إلغاء الطلب'}
       </Button>
     </div>
   );
 }
 
 export function GuestDeclined() {
-  const { t } = useI18n();
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <h2 className="text-2xl font-bold">{t.guest.declinedTitle}</h2>
-      <p className="max-w-sm text-muted-foreground">{t.guest.declinedBody}</p>
+      <h2 className="text-2xl font-bold">لم تتم الموافقة</h2>
+      <p className="max-w-sm text-muted-foreground">
+        اعتذر المضيف عن قبول طلبك هذه المرة.
+      </p>
       <Button
         variant="outline"
         loading={pending}
@@ -55,7 +56,7 @@ export function GuestDeclined() {
           router.push('/');
         }}
       >
-        {t.player.backHome}
+        العودة للرئيسية
       </Button>
     </div>
   );

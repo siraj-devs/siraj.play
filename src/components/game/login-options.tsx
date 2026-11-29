@@ -2,12 +2,17 @@
 
 import { buttonClasses } from '@/components/ui/button';
 import { safeNextPath } from '@/lib/auth/next-path';
-import { useI18n } from '@/lib/i18n/client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 const ERROR_KEYS = ['state', 'denied', 'provider'] as const;
 type LoginError = (typeof ERROR_KEYS)[number];
+
+const LOGIN_ERRORS: Record<LoginError, string> = {
+  state: 'انتهت صلاحية محاولة الدخول، حاول مرة أخرى.',
+  denied: 'تم إلغاء تسجيل الدخول.',
+  provider: 'تعذّر تسجيل الدخول، حاول مرة أخرى.',
+};
 
 function pinFromNext(next: string): string | null {
   try {
@@ -20,7 +25,6 @@ function pinFromNext(next: string): string | null {
 }
 
 export function LoginOptions() {
-  const { t } = useI18n();
   const params = useSearchParams();
   const nextPath = safeNextPath(params.get('next'));
   const next = encodeURIComponent(nextPath);
@@ -39,7 +43,7 @@ export function LoginOptions() {
           role="alert"
           className="rounded-xl bg-destructive/10 p-3 text-center font-semibold text-destructive"
         >
-          {t.login.errors[error]}
+          {LOGIN_ERRORS[error]}
         </p>
       )}
       {/* Plain links: the OAuth start is a full-page redirect, not a client navigation. */}
@@ -50,19 +54,19 @@ export function LoginOptions() {
         <span aria-hidden="true" className="font-black">
           42
         </span>
-        {t.login.with42}
+        الدخول عبر 42
       </a>
       <a
         href={`/api/auth/discord?next=${next}`}
         className={buttonClasses({ size: 'lg', variant: 'discord' })}
       >
-        {t.login.withDiscord}
+        الدخول عبر Discord
       </a>
       <Link
         href={guestHref}
-        className="mt-2 text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="mt-2 text-center text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
       >
-        {t.login.guestLink}
+        لست عضواً؟ انضم كضيف
       </Link>
     </div>
   );

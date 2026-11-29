@@ -9,8 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/toast';
 import { postJson } from '@/lib/api-client';
-import type { GameStateView } from '@/lib/game/types';
-import { useI18n } from '@/lib/i18n/client';
+import type { ApiErrorCode, GameStateView } from '@/lib/game/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnswerShape, tileColor } from './answer-shape';
 import { Countdown } from './countdown';
@@ -31,6 +30,45 @@ type HostActionName =
   | 'decline_guest'
   | 'approve_all_guests';
 
+const ERRORS: Partial<Record<ApiErrorCode | 'network', string>> = {
+  bad_request: 'طلب غير صالح.',
+  unauthenticated: 'يجب تسجيل الدخول أولًا.',
+  forbidden: 'غير مسموح.',
+  not_found: 'اللعبة غير موجودة.',
+  invalid_pin: 'الرمز غير صحيح أو أن اللعبة غير متاحة.',
+  rate_limited: 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا.',
+  kicked: 'تمت إزالتك من هذه اللعبة.',
+  declined: 'لم تتم الموافقة على طلب انضمامك.',
+  game_full: 'اللعبة ممتلئة.',
+  pending_full: 'طلبات الانضمام كثيرة الآن، حاول لاحقًا.',
+  nickname_invalid: 'الاسم المستعار غير صالح.',
+  nickname_taken: 'هذا الاسم مستخدم بالفعل.',
+  not_joinable: 'لا يمكن الانضمام الآن.',
+  question_closed: 'انتهى وقت هذا السؤال.',
+  already_answered: 'لقد أجبت عن هذا السؤال بالفعل.',
+  invalid_answer: 'إجابة غير صالحة.',
+  too_early: 'لم ينتهِ الوقت بعد.',
+  no_players: 'لا يوجد لاعبون بعد.',
+  invalid_signature: 'توقيع غير صالح.',
+  idempotency_conflict: 'تعارض في الطلب.',
+  server_error: 'حدث خطأ، حاول مرة أخرى.',
+  network: 'تعذّر الاتصال بالخادم.',
+};
+
+function questionLabel(current: number, total: number) {
+  return `السؤال ${current} من ${total}`;
+}
+
+function playersCount(n: number) {
+  return n === 0
+    ? 'لا يوجد لاعبون'
+    : n === 1
+      ? 'لاعب واحد'
+      : n === 2
+        ? 'لاعبان'
+        : `${n} لاعبين`;
+}
+
 export function HostGame({
   initial,
   joinUrl,
@@ -38,7 +76,6 @@ export function HostGame({
   initial: GameStateView;
   joinUrl: string;
 }) {
-  const { t } = useI18n();
   const { toast } = useToast();
   const { state, connection, resync, serverNow } = useGameState(initial);
   const remaining = useRemaining(state.questionDeadlineAt, serverNow);
@@ -65,11 +102,12 @@ export function HostGame({
         },
       );
       setPending(null);
-      if (!result.ok && !quiet) toast(t.errors[result.error], 'error');
+      if (!result.ok && !quiet)
+        toast(ERRORS[result.error] ?? 'حدث خطأ، حاول مرة أخرى.', 'error');
       void resync();
       return result;
     },
-    [resync, state.gameId, state.questionIndex, state.status, t.errors, toast],
+    [resync, state.gameId, state.questionIndex, state.status, toast],
   );
 
   // Close the question when time is up or everyone answered. The server
@@ -109,7 +147,7 @@ export function HostGame({
 
   const endButton = state.status !== 'finished' && (
     <Button variant="ghost" size="sm" onClick={() => setConfirmEnd(true)}>
-      {t.host.end}
+      إنهاء اللعبة
     </Button>
   );
 
@@ -143,14 +181,14 @@ export function HostGame({
     >
       <div aria-live="polite" className="sr-only">
         {state.status === 'question'
-          ? t.common.question(
+          ? questionLabel(
               (state.questionIndex ?? 0) + 1,
               state.questionCount,
             )
           : state.status === 'leaderboard'
-            ? t.host.leaderboard
+            ? 'لوحة الصدارة'
             : state.status === 'finished'
-              ? t.host.finishedTitle
+              ? 'انتهت اللعبة'
               : ''}
       </div>
 
@@ -158,10 +196,10 @@ export function HostGame({
         <div className="grid flex-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <Card className="flex flex-col items-center gap-6 p-8 text-center">
             <p className="text-2xl font-semibold" dir="ltr">
-              {t.host.joinAt(new URL(joinUrl).host)}
+              {`انضم عبر ${new URL(joinUrl).host}`}
             </p>
             <div>
-              <p className="text-xl text-muted-foreground">{t.host.pin}</p>
+              <p className="text-xl text-muted-foreground">رمز اللعبة</p>
               <p
                 className="text-7xl font-black tracking-[0.15em] tabular-nums lg:text-8xl"
                 dir="ltr"
@@ -172,11 +210,11 @@ export function HostGame({
             {state.pin && (
               <QrCode
                 value={`${joinUrl}/?pin=${state.pin}`}
-                label={t.host.scanToJoin}
+                label="امسح الرمز للانضمام"
                 className="size-56 rounded-xl lg:size-72"
               />
             )}
-            <p className="text-muted-foreground">{t.host.scanToJoin}</p>
+            <p className="text-muted-foreground">امسح الرمز للانضمام</p>
           </Card>
 
           <section
@@ -189,7 +227,7 @@ export function HostGame({
                 className="text-3xl font-bold"
                 aria-live="polite"
               >
-                {t.common.playersCount(state.playerCount)}
+                {playersCount(state.playerCount)}
               </h2>
               <Button
                 size="xl"
@@ -197,13 +235,13 @@ export function HostGame({
                 loading={pending === 'start'}
                 onClick={() => void act('start')}
               >
-                {t.host.start}
+                ابدأ اللعبة
               </Button>
             </div>
             {guestRequests}
             {state.players.length === 0 ? (
               <p className="py-12 text-center text-2xl text-muted-foreground">
-                {t.host.waitingPlayers}
+                بانتظار اللاعبين…
               </p>
             ) : (
               <ul className="flex flex-wrap gap-3">
@@ -216,12 +254,12 @@ export function HostGame({
                     {player.displayName}
                     {player.provider === 'guest' && (
                       <Badge variant="secondary" className="text-xs">
-                        {t.host.guestBadge}
+                        ضيف
                       </Badge>
                     )}
                     <button
                       type="button"
-                      aria-label={t.host.kick(player.displayName)}
+                      aria-label={`إزالة ${player.displayName}`}
                       onClick={() => void act('kick', { playerId: player.id })}
                       className="flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
                     >
@@ -244,7 +282,7 @@ export function HostGame({
             {guestRequests}
             <div className="flex items-center justify-between gap-4">
               <Badge variant="secondary" className="text-lg">
-                {t.common.question(
+                {questionLabel(
                   (state.questionIndex ?? 0) + 1,
                   state.questionCount,
                 )}
@@ -259,7 +297,7 @@ export function HostGame({
                       {state.answerCount} / {state.playerCount}
                     </span>
                     <span className="text-muted-foreground">
-                      {t.host.answers}
+                      إجابات
                     </span>
                   </div>
                   <Countdown
@@ -291,7 +329,7 @@ export function HostGame({
                 <Progress
                   value={state.answerCount}
                   max={Math.max(1, state.playerCount)}
-                  label={t.host.answers}
+                  label="إجابات"
                 />
                 <QuestionPreview question={state.question} />
                 <div className="mt-auto flex justify-end">
@@ -301,7 +339,7 @@ export function HostGame({
                     loading={pending === 'close'}
                     onClick={() => void act('close', { force: true })}
                   >
-                    {t.host.closeNow}
+                    أنهِ السؤال الآن
                   </Button>
                 </div>
               </>
@@ -321,7 +359,7 @@ export function HostGame({
                     loading={pending === 'next'}
                     onClick={() => void act('next')}
                   >
-                    {t.host.showLeaderboard}
+                    لوحة الصدارة
                   </Button>
                 </div>
               </>
@@ -336,12 +374,12 @@ export function HostGame({
         >
           {guestRequests}
           <h2 id="lb" className="text-center text-4xl font-bold">
-            {t.host.leaderboard}
+            لوحة الصدارة
           </h2>
           <Leaderboard
             entries={state.leaderboard ?? []}
             large
-            label={t.host.leaderboard}
+            label="لوحة الصدارة"
           />
           <div className="mt-auto flex justify-end">
             <Button
@@ -350,8 +388,8 @@ export function HostGame({
               onClick={() => void act('next')}
             >
               {(state.questionIndex ?? 0) + 1 >= state.questionCount
-                ? t.host.finish
-                : t.host.nextQuestion}
+                ? 'إنهاء وعرض النتائج'
+                : 'السؤال التالي'}
             </Button>
           </div>
         </section>
@@ -363,26 +401,26 @@ export function HostGame({
           aria-labelledby="final"
         >
           <h2 id="final" className="text-5xl font-black">
-            {t.host.podium}
+            النتائج النهائية
           </h2>
           <Leaderboard
             entries={state.leaderboard ?? []}
             large
-            label={t.host.podium}
+            label="النتائج النهائية"
           />
-          <p className="text-muted-foreground">{t.host.resultsSent}</p>
+          <p className="text-muted-foreground">تم حفظ النتائج.</p>
         </section>
       )}
 
       <Dialog
         open={confirmEnd}
         onClose={() => setConfirmEnd(false)}
-        title={t.host.endConfirmTitle}
-        description={t.host.endConfirmBody}
+        title="إنهاء اللعبة؟"
+        description="سيتم إيقاف اللعبة وإرسال النتائج الحالية."
       >
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmEnd(false)}>
-            {t.host.cancel}
+            إلغاء
           </Button>
           <Button
             variant="destructive"
@@ -392,7 +430,7 @@ export function HostGame({
               setConfirmEnd(false);
             }}
           >
-            {t.host.confirm}
+            تأكيد
           </Button>
         </div>
       </Dialog>
@@ -406,7 +444,6 @@ function QuestionPreview({
 }: {
   question: NonNullable<GameStateView['question']>;
 }) {
-  const { t } = useI18n();
   if ('options' in question) {
     return (
       <ul
@@ -434,7 +471,7 @@ function QuestionPreview({
     return (
       <div>
         <p className="mb-3 text-xl text-muted-foreground">
-          {t.player.puzzleHint}
+          رتّب العناصر بالترتيب الصحيح
         </p>
         <ul className="flex flex-wrap justify-center gap-3">
           {question.items.map((item) => (

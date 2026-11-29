@@ -1,11 +1,10 @@
 'use client';
 
+import { Logo } from '@/components/logo';
 import { cn } from '@/components/ui/cn';
-import { useI18n } from '@/lib/i18n/client';
 import type { ChannelStatus } from '@/lib/realtime/use-game-channel';
 import type { ReactNode } from 'react';
 import { ConnectionBanner } from './connection-banner';
-import { LanguageToggle } from './language-toggle';
 
 export function GameShell({
   title,
@@ -20,7 +19,6 @@ export function GameShell({
   wide?: boolean;
   aside?: ReactNode;
 }) {
-  const { t } = useI18n();
   return (
     <div className="flex min-h-dvh flex-col">
       <ConnectionBanner status={connection} />
@@ -31,16 +29,13 @@ export function GameShell({
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <span className="font-bold text-primary">{t.appName}</span>
+          <Logo className="h-8 w-auto shrink-0 text-brand-700" />
           <span aria-hidden="true" className="text-muted-foreground">
             ·
           </span>
           <h1 className="truncate font-semibold">{title}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          {aside}
-          <LanguageToggle />
-        </div>
+        {aside ? <div className="flex items-center gap-2">{aside}</div> : null}
       </header>
       <main
         className={cn(

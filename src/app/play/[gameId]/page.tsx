@@ -2,14 +2,11 @@ import { PageLoading } from '@/components/game/page-loading';
 import { PlayerGame } from '@/components/game/player-game';
 import { buttonClasses } from '@/components/ui/button';
 import { buildStateView, resolveViewer } from '@/lib/game/state';
-import { getDictionary, isLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
-export default function PlayPage({
-  params,
-}: PageProps<'/[locale]/play/[gameId]'>) {
+export default function PlayPage({ params }: PageProps<'/play/[gameId]'>) {
   return (
     <Suspense fallback={<PageLoading />}>
       <PlayLoader params={params} />
@@ -20,10 +17,9 @@ export default function PlayPage({
 async function PlayLoader({
   params,
 }: {
-  params: PageProps<'/[locale]/play/[gameId]'>['params'];
+  params: PageProps<'/play/[gameId]'>['params'];
 }) {
-  const { locale, gameId } = await params;
-  const t = getDictionary(isLocale(locale) ? locale : 'ar');
+  const { gameId } = await params;
   const resolved = await resolveViewer(gameId);
 
   if (!resolved.ok) {
@@ -34,10 +30,10 @@ async function PlayLoader({
     if (resolved.error === 'forbidden') redirect('/');
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-bold">{t.player.kickedTitle}</h1>
-        <p className="text-muted-foreground">{t.errors.kicked}</p>
+        <h1 className="text-2xl font-bold">تمت إزالتك</h1>
+        <p className="text-muted-foreground">تمت إزالتك من هذه اللعبة.</p>
         <Link href="/" className={buttonClasses({ variant: 'outline' })}>
-          {t.player.backHome}
+          العودة للرئيسية
         </Link>
       </div>
     );

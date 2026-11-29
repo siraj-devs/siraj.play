@@ -8,8 +8,7 @@ import { cn } from '@/components/ui/cn';
 import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/components/ui/toast';
 import { postJson } from '@/lib/api-client';
-import type { GameStateView, MyResult } from '@/lib/game/types';
-import { useI18n } from '@/lib/i18n/client';
+import type { ApiErrorCode, GameStateView, MyResult } from '@/lib/game/types';
 import type { AnswerPayload } from '@/lib/scoring/payload';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -20,8 +19,36 @@ import { Leaderboard } from './leaderboard';
 import { QuestionInput } from './question-inputs';
 import { useGameState, useRemaining } from './use-game-state';
 
+const ERRORS: Partial<Record<ApiErrorCode | 'network', string>> = {
+  bad_request: 'طلب غير صالح.',
+  unauthenticated: 'يجب تسجيل الدخول أولًا.',
+  forbidden: 'غير مسموح.',
+  not_found: 'اللعبة غير موجودة.',
+  invalid_pin: 'الرمز غير صحيح أو أن اللعبة غير متاحة.',
+  rate_limited: 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا.',
+  kicked: 'تمت إزالتك من هذه اللعبة.',
+  declined: 'لم تتم الموافقة على طلب انضمامك.',
+  game_full: 'اللعبة ممتلئة.',
+  pending_full: 'طلبات الانضمام كثيرة الآن، حاول لاحقًا.',
+  nickname_invalid: 'الاسم المستعار غير صالح.',
+  nickname_taken: 'هذا الاسم مستخدم بالفعل.',
+  not_joinable: 'لا يمكن الانضمام الآن.',
+  question_closed: 'انتهى وقت هذا السؤال.',
+  already_answered: 'لقد أجبت عن هذا السؤال بالفعل.',
+  invalid_answer: 'إجابة غير صالحة.',
+  too_early: 'لم ينتهِ الوقت بعد.',
+  no_players: 'لا يوجد لاعبون بعد.',
+  invalid_signature: 'توقيع غير صالح.',
+  idempotency_conflict: 'تعارض في الطلب.',
+  server_error: 'حدث خطأ، حاول مرة أخرى.',
+  network: 'تعذّر الاتصال بالخادم.',
+};
+
+function questionLabel(current: number, total: number) {
+  return `السؤال ${current} من ${total}`;
+}
+
 export function PlayerGame({ initial }: { initial: GameStateView }) {
-  const { t } = useI18n();
   const { toast } = useToast();
   const { state, update, kicked, connection, resync, serverNow } =
     useGameState(initial);
@@ -32,10 +59,10 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
     return (
       <GameShell title={state.title} connection={connection}>
         <Centered>
-          <h2 className="text-2xl font-bold">{t.player.kickedTitle}</h2>
-          <p className="text-muted-foreground">{t.errors.kicked}</p>
+          <h2 className="text-2xl font-bold">تمت إزالتك</h2>
+          <p className="text-muted-foreground">تمت إزالتك من هذه اللعبة.</p>
           <Link href="/" className={buttonClasses({ variant: 'outline' })}>
-            {t.player.backHome}
+            العودة للرئيسية
           </Link>
         </Centered>
       </GameShell>
@@ -72,7 +99,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
       );
       return;
     }
-    toast(t.errors[result.error], 'error');
+    toast(ERRORS[result.error] ?? 'حدث خطأ، حاول مرة أخرى.', 'error');
     if (result.error === 'question_closed') void resync();
   };
 
@@ -81,7 +108,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
   return (
     <GameShell title={state.title} connection={connection}>
       <div aria-live="polite" className="sr-only">
-        {statusAnnouncement(state, t)}
+        {statusAnnouncement(state)}
       </div>
 
       {state.status === 'lobby' && (
@@ -93,12 +120,12 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
               className="size-20 text-3xl"
             />
           )}
-          <h2 className="text-3xl font-bold">{t.player.lobbyTitle}</h2>
+          <h2 className="text-3xl font-bold">أنت في اللعبة!</h2>
           <p className="text-xl font-semibold">{me?.displayName}</p>
-          <p className="text-muted-foreground">{t.player.seeYourName}</p>
+          <p className="text-muted-foreground">هل ترى اسمك على الشاشة؟</p>
           <p className="flex items-center gap-2 text-muted-foreground">
             <Spinner className="size-5" />
-            {t.player.lobbyWaiting}
+            بانتظار أن يبدأ المضيف…
           </p>
         </Centered>
       )}
@@ -110,7 +137,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
         >
           <div className="flex items-center justify-between gap-3">
             <Badge variant="secondary">
-              {t.common.question(
+              {questionLabel(
                 (state.questionIndex ?? 0) + 1,
                 state.questionCount,
               )}
@@ -136,12 +163,12 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
               <span className="flex size-16 animate-pop items-center justify-center rounded-full bg-success text-3xl text-success-foreground">
                 ✓
               </span>
-              <p className="text-2xl font-bold">{t.player.answerSent}</p>
-              <p className="text-muted-foreground">{t.player.waitingOthers}</p>
+              <p className="text-2xl font-bold">تم إرسال إجابتك</p>
+              <p className="text-muted-foreground">بانتظار بقية اللاعبين…</p>
             </Centered>
           ) : remaining <= 0 ? (
             <Centered>
-              <p className="text-2xl font-bold">{t.player.timeUp}</p>
+              <p className="text-2xl font-bold">انتهى الوقت</p>
             </Centered>
           ) : (
             <QuestionInput
@@ -160,7 +187,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
           {me?.lastResult ? (
             <ResultCard result={me.lastResult} />
           ) : (
-            <Spinner label={t.common.loading} />
+            <Spinner label="جارٍ التحميل…" />
           )}
           {state.reveal?.explanation && (
             <p className="max-w-md text-muted-foreground">
@@ -178,7 +205,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
             <Leaderboard
               entries={state.leaderboard}
               highlightId={me?.playerId}
-              label={t.host.leaderboard}
+              label="لوحة الصدارة"
             />
           )}
         </div>
@@ -186,10 +213,10 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
 
       {state.status === 'finished' && (
         <div className="flex flex-1 flex-col items-center gap-6 pt-4 text-center">
-          <h2 className="text-3xl font-bold">{t.player.finalTitle}</h2>
+          <h2 className="text-3xl font-bold">انتهت اللعبة</h2>
           {me?.rank && (
             <p className="text-xl font-semibold">
-              {t.player.finalRank(me.rank, state.playerCount)}
+              حللت في المركز {me.rank} من {state.playerCount}
             </p>
           )}
           <ScoreLine score={me?.score ?? 0} rank={null} large />
@@ -197,11 +224,11 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
             <Leaderboard
               entries={state.leaderboard}
               highlightId={me?.playerId}
-              label={t.host.podium}
+              label="النتائج النهائية"
             />
           )}
           <Link href="/" className={buttonClasses({ variant: 'outline' })}>
-            {t.player.backHome}
+            العودة للرئيسية
           </Link>
         </div>
       )}
@@ -218,14 +245,13 @@ function Centered({ children }: { children: ReactNode }) {
 }
 
 function ResultCard({ result }: { result: MyResult }) {
-  const { t } = useI18n();
   const label = !result.answered
-    ? t.player.noAnswer
+    ? 'لم تُجب'
     : result.correct
-      ? t.player.correct
+      ? 'إجابة صحيحة!'
       : result.accuracy > 0
-        ? t.player.partial
-        : t.player.wrong;
+        ? 'إجابة صحيحة جزئيًا'
+        : 'إجابة خاطئة';
   const tone = !result.answered
     ? 'bg-muted text-foreground'
     : result.correct
@@ -239,7 +265,7 @@ function ResultCard({ result }: { result: MyResult }) {
       <CardContent className="flex flex-col items-center gap-2">
         <p className="text-3xl font-bold">{label}</p>
         <p className="text-4xl font-bold tabular-nums" dir="ltr">
-          {t.player.earned(result.points)}
+          +{result.points.toLocaleString('en')}
         </p>
       </CardContent>
     </Card>
@@ -255,10 +281,9 @@ function ScoreLine({
   rank: number | null;
   large?: boolean;
 }) {
-  const { t } = useI18n();
   return (
     <div className={cn('flex flex-col items-center gap-1', large && 'text-xl')}>
-      <span className="text-muted-foreground">{t.player.yourScore}</span>
+      <span className="text-muted-foreground">مجموعك</span>
       <span
         className={cn(
           'font-bold tabular-nums',
@@ -269,35 +294,32 @@ function ScoreLine({
         {score.toLocaleString('en')}
       </span>
       {rank !== null && (
-        <span className="font-semibold">{t.player.yourRank(rank)}</span>
+        <span className="font-semibold">ترتيبك: {rank}</span>
       )}
     </div>
   );
 }
 
-function statusAnnouncement(
-  state: GameStateView,
-  t: ReturnType<typeof useI18n>['t'],
-): string {
+function statusAnnouncement(state: GameStateView): string {
   switch (state.status) {
     case 'lobby':
-      return t.player.lobbyWaiting;
+      return 'بانتظار أن يبدأ المضيف…';
     case 'question':
-      return t.common.question(
+      return questionLabel(
         (state.questionIndex ?? 0) + 1,
         state.questionCount,
       );
     case 'reveal':
       return state.me?.lastResult
         ? state.me.lastResult.correct
-          ? t.player.correct
-          : t.player.wrong
+          ? 'إجابة صحيحة!'
+          : 'إجابة خاطئة'
         : '';
     case 'leaderboard':
       return state.me?.rank
-        ? t.player.yourRank(state.me.rank)
-        : t.host.leaderboard;
+        ? `ترتيبك: ${state.me.rank}`
+        : 'لوحة الصدارة';
     case 'finished':
-      return t.player.finalTitle;
+      return 'انتهت اللعبة';
   }
 }

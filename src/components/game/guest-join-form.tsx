@@ -3,13 +3,28 @@
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { postJson } from '@/lib/api-client';
-import { useI18n } from '@/lib/i18n/client';
+import type { ApiErrorCode } from '@/lib/game/types';
 import { NICKNAME_MAX } from '@/lib/nickname';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useId, useState } from 'react';
 
+const ERRORS: Partial<Record<ApiErrorCode | 'network', string>> = {
+  bad_request: 'طلب غير صالح.',
+  unauthenticated: 'يجب تسجيل الدخول أولًا.',
+  forbidden: 'غير مسموح.',
+  not_found: 'اللعبة غير موجودة.',
+  invalid_pin: 'الرمز غير صحيح أو أن اللعبة غير متاحة.',
+  rate_limited: 'محاولات كثيرة، انتظر قليلًا ثم حاول مجددًا.',
+  nickname_invalid: 'الاسم المستعار غير صالح.',
+  nickname_taken: 'هذا الاسم مستخدم بالفعل.',
+  not_joinable: 'لا يمكن الانضمام الآن.',
+  game_full: 'اللعبة ممتلئة.',
+  pending_full: 'طلبات الانضمام كثيرة الآن، حاول لاحقًا.',
+  server_error: 'حدث خطأ، حاول مرة أخرى.',
+  network: 'تعذّر الاتصال بالخادم.',
+};
+
 export function GuestJoinForm() {
-  const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const pinFromQuery = (params.get('pin') ?? '').replace(/\D/g, '').slice(0, 6);
@@ -35,7 +50,7 @@ export function GuestJoinForm() {
   if (pin.length !== 6) {
     return (
       <p className="text-center text-muted-foreground">
-        {t.errors.invalid_pin}
+        الرمز غير صحيح أو أن اللعبة غير متاحة.
       </p>
     );
   }
@@ -57,10 +72,12 @@ export function GuestJoinForm() {
           return;
         }
         setPending(false);
-        setError(t.errors[result.error]);
+        setError(
+          ERRORS[result.error] ?? 'حدث خطأ، حاول مرة أخرى.',
+        );
       }}
     >
-      <Label htmlFor={inputId}>{t.guest.nicknameLabel}</Label>
+      <Label htmlFor={inputId}>الاسم المستعار</Label>
       <Input
         id={inputId}
         autoComplete="nickname"
@@ -75,7 +92,7 @@ export function GuestJoinForm() {
         }}
       />
       <p id={hintId} className="text-sm text-muted-foreground">
-        {t.guest.nicknameHint}
+        من حرفين إلى ٢٠ حرفًا
       </p>
       <p
         id={errorId}
@@ -90,7 +107,7 @@ export function GuestJoinForm() {
         loading={pending}
         disabled={!nickname.trim()}
       >
-        {pending ? t.guest.submitting : t.guest.submit}
+        {pending ? 'جارٍ الإرسال…' : 'إرسال الطلب'}
       </Button>
     </form>
   );
