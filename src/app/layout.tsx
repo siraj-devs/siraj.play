@@ -11,8 +11,12 @@ const font = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: 'سراج',
+  title: 'مِضمار',
+  description: 'حيث يبدأ التحدّي!',
   robots: { index: false, follow: false },
+    appleWebApp: {
+    title: "مِضمار",
+  }
 };
 
 export const viewport: Viewport = {
