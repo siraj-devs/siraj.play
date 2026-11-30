@@ -11,12 +11,16 @@ const globalForDb = globalThis as typeof globalThis & {
 
 /**
  * Runtime connection as `game_app` through the Supavisor pooler. Transaction
- * mode does not support prepared statements, hence `prepare: false`.
+ * mode needs `prepare: false`. Supavisor on port 6543 needs `max_pipeline: 1`
+ * because pipelined queries never get a response. `query_timeout` makes a
+ * silent pooler fail the request instead of holding it until Vercel times out.
  */
 const client =
   globalForDb.__gameSql ??
   postgres(env.DATABASE_URL, {
     prepare: false,
+    max_pipeline: 1,
+    query_timeout: 10,
     max: env.NODE_ENV === 'production' ? 5 : 3,
     idle_timeout: 20,
     onnotice: () => {},
