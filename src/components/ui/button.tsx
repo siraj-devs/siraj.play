@@ -4,7 +4,7 @@ import { Spinner } from './spinner';
 
 const variants = {
   primary: 'text-white',
-  secondary: 'bg-brand-100 text-brand-800 hover:bg-brand-200',
+  secondary: 'bg-brand-100 text-brand-1000 hover:bg-brand-200',
   outline: 'border border-border bg-card hover:bg-muted',
   ghost: 'hover:bg-muted',
   destructive:
@@ -22,13 +22,15 @@ const sizes = {
   icon: 'size-11',
 } as const;
 
-/** brand-700 for small text (AA); brand-600 (#119773) for large/bold CTAs. */
+/**
+ * White-on-teal needs brand-800+ in this palette (600/700 are too light for AA).
+ */
 const primaryFill: Record<keyof typeof sizes, string> = {
-  sm: 'bg-brand-700 hover:bg-brand-800',
-  md: 'bg-brand-700 hover:bg-brand-800',
-  lg: 'bg-brand-600 hover:bg-brand-700',
-  xl: 'bg-brand-600 hover:bg-brand-700',
-  icon: 'bg-brand-700 hover:bg-brand-800',
+  sm: 'bg-brand-800 hover:bg-brand-900',
+  md: 'bg-brand-800 hover:bg-brand-900',
+  lg: 'bg-brand-800 hover:bg-brand-900',
+  xl: 'bg-brand-800 hover:bg-brand-900',
+  icon: 'bg-brand-800 hover:bg-brand-900',
 };
 
 export type ButtonProps = ComponentProps<'button'> & {

@@ -13,7 +13,7 @@ export function GuestWaiting({ displayName }: { displayName: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <Spinner className="size-10" />
-      <h2 className="text-2xl font-bold">بانتظار موافقة المضيف</h2>
+      <h2 className="font-kufam text-2xl font-bold">بانتظار موافقة المضيف</h2>
       <p className="text-lg font-semibold">{displayName}</p>
       <p className="text-muted-foreground">
         سيظهر اسمك في اللعبة بعد الموافقة.
@@ -43,7 +43,7 @@ export function GuestDeclined() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <h2 className="text-2xl font-bold">لم تتم الموافقة</h2>
+      <h2 className="font-kufam text-2xl font-bold">لم تتم الموافقة</h2>
       <p className="max-w-sm text-muted-foreground">
         اعتذر المضيف عن قبول طلبك هذه المرة.
       </p>

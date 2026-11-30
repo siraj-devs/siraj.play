@@ -30,7 +30,7 @@ async function PlayLoader({
     if (resolved.error === 'forbidden') redirect('/');
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-bold">تمت إزالتك</h1>
+        <h1 className="font-kufam text-2xl font-bold">تمت إزالتك</h1>
         <p className="text-muted-foreground">تمت إزالتك من هذه اللعبة.</p>
         <Link href="/" className={buttonClasses({ variant: 'outline' })}>
           العودة للرئيسية

@@ -178,7 +178,7 @@ export function PuzzleInput({
             className={cn(
               'flex items-center gap-2 rounded-xl border-2 bg-card p-2 ps-3 shadow-sm transition-shadow',
               dragging === item.id
-                ? 'border-brand-600 shadow-lg'
+                ? 'border-brand-800 shadow-lg'
                 : 'border-border',
             )}
           >
@@ -292,7 +292,7 @@ export function SliderInput({
         disabled={disabled}
         aria-valuetext={label}
         onChange={(event) => setValue(Number(event.target.value))}
-        className="h-3 w-full cursor-pointer accent-brand-600"
+        className="h-3 w-full cursor-pointer accent-brand-800"
       />
       <div
         className="flex justify-between text-sm text-muted-foreground tabular-nums"

@@ -28,7 +28,7 @@ export function Progress({
     >
       <div
         className={cn(
-          'h-full rounded-full bg-brand-600 transition-[width] duration-300',
+          'h-full rounded-full bg-brand-700 transition-[width] duration-300',
           barClassName,
         )}
         style={{ width: `${percent}%` }}

@@ -64,7 +64,7 @@ export function LoginOptions() {
       </a>
       <Link
         href={guestHref}
-        className="mt-2 text-center text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+        className="mt-2 text-center text-sm font-medium text-brand-800 underline-offset-4 hover:text-brand-1000 hover:underline"
       >
         لست عضواً؟ انضم كضيف
       </Link>

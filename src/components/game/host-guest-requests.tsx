@@ -66,7 +66,7 @@ export function HostGuestRequests({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3
           id="guest-requests"
-          className="flex items-center gap-2 text-xl font-bold"
+          className="flex items-center gap-2 font-kufam text-xl font-bold"
         >
           طلبات الانضمام
           <Badge variant="default" className="tabular-nums">

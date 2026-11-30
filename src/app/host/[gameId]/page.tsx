@@ -34,8 +34,8 @@ async function HostLoader({
           <CardHeader>
             <CardTitle className="text-2xl">رابط المضيف غير صالح</CardTitle>
             <CardDescription className="text-base">
-              انتهت صلاحية الرابط. افتح اللعبة من جديد من لوحة التحكم للحصول
-              على رابط جديد.
+              انتهت صلاحية الرابط. افتح اللعبة من جديد من لوحة التحكم للحصول على
+              رابط جديد.
             </CardDescription>
           </CardHeader>
           <CardContent />

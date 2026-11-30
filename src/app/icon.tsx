@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 export const size = { width: 32, height: 32 };
 export const contentType = 'image/png';
 
-/** Brand favicon: solid #119773 with a white mark. */
+/** Brand favicon: teal-800 with a white mark. */
 export default function Icon() {
   return new ImageResponse(
     <div
@@ -13,7 +13,7 @@ export default function Icon() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#119773',
+        background: '#0e7c5e',
         borderRadius: 8,
         color: '#ffffff',
         fontSize: 20,

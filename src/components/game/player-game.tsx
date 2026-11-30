@@ -59,7 +59,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
     return (
       <GameShell title={state.title} connection={connection}>
         <Centered>
-          <h2 className="text-2xl font-bold">تمت إزالتك</h2>
+          <h2 className="font-kufam text-2xl font-bold">تمت إزالتك</h2>
           <p className="text-muted-foreground">تمت إزالتك من هذه اللعبة.</p>
           <Link href="/" className={buttonClasses({ variant: 'outline' })}>
             العودة للرئيسية
@@ -120,7 +120,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
               className="size-20 text-3xl"
             />
           )}
-          <h2 className="text-3xl font-bold">أنت في اللعبة!</h2>
+          <h2 className="font-kufam text-3xl font-bold">أنت في اللعبة!</h2>
           <p className="text-xl font-semibold">{me?.displayName}</p>
           <p className="text-muted-foreground">هل ترى اسمك على الشاشة؟</p>
           <p className="flex items-center gap-2 text-muted-foreground">
@@ -147,7 +147,10 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
               totalMs={state.question.timeLimitSec * 1000}
             />
           </div>
-          <h2 id="question-text" className="text-2xl leading-snug font-bold">
+          <h2
+            id="question-text"
+            className="font-kufam text-2xl leading-snug font-bold"
+          >
             {state.question.text}
           </h2>
           {state.question.mediaUrl && (
@@ -163,12 +166,12 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
               <span className="flex size-16 animate-pop items-center justify-center rounded-full bg-success text-3xl text-success-foreground">
                 ✓
               </span>
-              <p className="text-2xl font-bold">تم إرسال إجابتك</p>
+              <p className="font-kufam text-2xl font-bold">تم إرسال إجابتك</p>
               <p className="text-muted-foreground">بانتظار بقية اللاعبين…</p>
             </Centered>
           ) : remaining <= 0 ? (
             <Centered>
-              <p className="text-2xl font-bold">انتهى الوقت</p>
+              <p className="font-kufam text-2xl font-bold">انتهى الوقت</p>
             </Centered>
           ) : (
             <QuestionInput
@@ -213,7 +216,7 @@ export function PlayerGame({ initial }: { initial: GameStateView }) {
 
       {state.status === 'finished' && (
         <div className="flex flex-1 flex-col items-center gap-6 pt-4 text-center">
-          <h2 className="text-3xl font-bold">انتهت اللعبة</h2>
+          <h2 className="font-kufam text-3xl font-bold">انتهت اللعبة</h2>
           {me?.rank && (
             <p className="text-xl font-semibold">
               حللت في المركز {me.rank} من {state.playerCount}
@@ -263,7 +266,7 @@ function ResultCard({ result }: { result: MyResult }) {
   return (
     <Card className={cn('w-full max-w-sm animate-pop border-0', tone)}>
       <CardContent className="flex flex-col items-center gap-2">
-        <p className="text-3xl font-bold">{label}</p>
+        <p className="font-kufam text-3xl font-bold">{label}</p>
         <p className="text-4xl font-bold tabular-nums" dir="ltr">
           +{result.points.toLocaleString('en')}
         </p>
@@ -293,9 +296,7 @@ function ScoreLine({
       >
         {score.toLocaleString('en')}
       </span>
-      {rank !== null && (
-        <span className="font-semibold">ترتيبك: {rank}</span>
-      )}
+      {rank !== null && <span className="font-semibold">ترتيبك: {rank}</span>}
     </div>
   );
 }
@@ -305,10 +306,7 @@ function statusAnnouncement(state: GameStateView): string {
     case 'lobby':
       return 'بانتظار أن يبدأ المضيف…';
     case 'question':
-      return questionLabel(
-        (state.questionIndex ?? 0) + 1,
-        state.questionCount,
-      );
+      return questionLabel((state.questionIndex ?? 0) + 1, state.questionCount);
     case 'reveal':
       return state.me?.lastResult
         ? state.me.lastResult.correct
@@ -316,9 +314,7 @@ function statusAnnouncement(state: GameStateView): string {
           : 'إجابة خاطئة'
         : '';
     case 'leaderboard':
-      return state.me?.rank
-        ? `ترتيبك: ${state.me.rank}`
-        : 'لوحة الصدارة';
+      return state.me?.rank ? `ترتيبك: ${state.me.rank}` : 'لوحة الصدارة';
     case 'finished':
       return 'انتهت اللعبة';
   }

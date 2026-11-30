@@ -2,9 +2,9 @@ import type { ComponentProps } from 'react';
 import { cn } from './cn';
 
 const variants = {
-  /** Small text: brand-700 for AA contrast with white. */
-  default: 'bg-brand-700 text-white',
-  secondary: 'bg-brand-100 text-brand-800',
+  /** Small white text: brand-800+ for AA on this palette. */
+  default: 'bg-brand-800 text-white',
+  secondary: 'bg-brand-100 text-brand-1000',
   outline: 'border border-border text-foreground',
   success: 'bg-success text-success-foreground',
   destructive: 'bg-destructive text-destructive-foreground',

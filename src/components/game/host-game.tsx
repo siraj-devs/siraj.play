@@ -181,10 +181,7 @@ export function HostGame({
     >
       <div aria-live="polite" className="sr-only">
         {state.status === 'question'
-          ? questionLabel(
-              (state.questionIndex ?? 0) + 1,
-              state.questionCount,
-            )
+          ? questionLabel((state.questionIndex ?? 0) + 1, state.questionCount)
           : state.status === 'leaderboard'
             ? 'لوحة الصدارة'
             : state.status === 'finished'
@@ -224,7 +221,7 @@ export function HostGame({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2
                 id="players-heading"
-                className="text-3xl font-bold"
+                className="font-kufam text-3xl font-bold"
                 aria-live="polite"
               >
                 {playersCount(state.playerCount)}
@@ -296,9 +293,7 @@ export function HostGame({
                     >
                       {state.answerCount} / {state.playerCount}
                     </span>
-                    <span className="text-muted-foreground">
-                      إجابات
-                    </span>
+                    <span className="text-muted-foreground">إجابات</span>
                   </div>
                   <Countdown
                     size="lg"
@@ -311,7 +306,7 @@ export function HostGame({
 
             <h2
               id="host-question"
-              className="text-center text-4xl leading-tight font-bold lg:text-5xl"
+              className="text-center font-kufam text-4xl leading-tight font-bold lg:text-5xl"
             >
               {state.question.text}
             </h2>
@@ -373,7 +368,7 @@ export function HostGame({
           aria-labelledby="lb"
         >
           {guestRequests}
-          <h2 id="lb" className="text-center text-4xl font-bold">
+          <h2 id="lb" className="text-center font-kufam text-4xl font-bold">
             لوحة الصدارة
           </h2>
           <Leaderboard
@@ -400,7 +395,7 @@ export function HostGame({
           className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 text-center"
           aria-labelledby="final"
         >
-          <h2 id="final" className="text-5xl font-black">
+          <h2 id="final" className="font-kufam text-5xl font-black">
             النتائج النهائية
           </h2>
           <Leaderboard

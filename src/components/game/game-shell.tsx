@@ -29,11 +29,11 @@ export function GameShell({
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Logo className="h-8 w-auto shrink-0 text-brand-700" />
+          <Logo className="h-8 w-auto shrink-0 text-foreground" />
           <span aria-hidden="true" className="text-muted-foreground">
             ·
           </span>
-          <h1 className="truncate font-semibold">{title}</h1>
+          <h1 className="truncate font-kufam font-semibold">{title}</h1>
         </div>
         {aside ? <div className="flex items-center gap-2">{aside}</div> : null}
       </header>

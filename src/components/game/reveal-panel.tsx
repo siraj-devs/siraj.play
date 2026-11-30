@@ -27,7 +27,7 @@ export function RevealPanel({
 
       {question.type === 'puzzle' && reveal.correctOrder && (
         <div>
-          <h3 className="mb-3 text-2xl font-bold">الترتيب الصحيح</h3>
+          <h3 className="mb-3 font-kufam text-2xl font-bold">الترتيب الصحيح</h3>
           <ol className="flex flex-col gap-2">
             {reveal.correctOrder.map((item, index) => (
               <li
@@ -155,7 +155,7 @@ function SliderDistribution({
         {values.map((value, index) => (
           <span
             key={index}
-            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600/70"
+            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-800/70"
             style={{ left: at(value) }}
           />
         ))}

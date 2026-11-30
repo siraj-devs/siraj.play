@@ -1,44 +1,77 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans:
-    var(--font-arabic), ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
+  /* Same pairing as siraj-v0: Tajawal body, Kufam titles. */
+  --font-sans: 'Tajawal', ui-sans-serif, system-ui, 'Segoe UI', Tahoma,
+    sans-serif;
+  --font-tajawal: 'Tajawal', ui-sans-serif, system-ui, 'Segoe UI', Tahoma,
+    sans-serif;
+  --font-kufam: 'Kufam', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
 
-  /* Brand scale from #119773 (600). Use brand-700+ for small white text (AA). */
-  --color-brand-50: #e8faf3;
-  --color-brand-100: #d1f5e7;
-  --color-brand-200: #a5ebd0;
-  --color-brand-300: #6fd9b3;
-  --color-brand-400: #3ac094;
-  --color-brand-500: #1aa87d;
-  --color-brand-600: #119773;
-  --color-brand-700: #0d7a5c;
-  --color-brand-800: #0a5f48;
-  --color-brand-900: #084a38;
-  --color-brand-950: #042c21;
+  /* Grayscale (from palette generator) */
+  --color-gray-50: oklch(0.994 0 89.88);
+  --color-gray-100: oklch(0.9881 0 89.88);
+  --color-gray-200: oklch(0.9672 0 89.88);
+  --color-gray-300: oklch(0.9401 0 89.88);
+  --color-gray-400: oklch(0.9097 0 89.88);
+  --color-gray-500: oklch(0.8699 0 89.88);
+  --color-gray-600: oklch(0.8078 0 89.88);
+  --color-gray-700: oklch(0.7219 0 89.88);
+  --color-gray-800: oklch(0.5348 0 89.88);
+  --color-gray-900: oklch(0.5032 0 89.88);
+  --color-gray-1000: oklch(0.4676 0 89.88);
+  --color-gray-1100: oklch(0.2308 0 89.88);
 
-  --color-background: oklch(0.985 0.004 170);
-  --color-foreground: oklch(0.21 0.03 170);
+  /* Teal brand (from palette generator). White text needs 800+. */
+  --color-teal-50: oklch(0.993 0.0054 183.03);
+  --color-teal-100: oklch(0.987 0.0136 174.18);
+  --color-teal-200: oklch(0.9613 0.0371 177.75);
+  --color-teal-300: oklch(0.9319 0.0629 177.49);
+  --color-teal-400: oklch(0.899 0.096 174.99);
+  --color-teal-500: oklch(0.8521 0.1411 171.52);
+  --color-teal-600: oklch(0.7876 0.1567 167.81);
+  --color-teal-700: oklch(0.7021 0.1392 167.83);
+  --color-teal-800: oklch(0.5223 0.1024 167.91);
+  --color-teal-900: oklch(0.4922 0.0956 168.49);
+  --color-teal-1000: oklch(0.4553 0.0876 168.8);
+  --color-teal-1100: oklch(0.2234 0.0376 174.01);
+
+  /* Brand aliases → teal (existing `brand-*` class names). */
+  --color-brand-50: var(--color-teal-50);
+  --color-brand-100: var(--color-teal-100);
+  --color-brand-200: var(--color-teal-200);
+  --color-brand-300: var(--color-teal-300);
+  --color-brand-400: var(--color-teal-400);
+  --color-brand-500: var(--color-teal-500);
+  --color-brand-600: var(--color-teal-600);
+  --color-brand-700: var(--color-teal-700);
+  --color-brand-800: var(--color-teal-800);
+  --color-brand-900: var(--color-teal-900);
+  --color-brand-950: var(--color-teal-1000);
+  --color-brand-1000: var(--color-teal-1000);
+  --color-brand-1100: var(--color-teal-1100);
+
+  --color-background: var(--color-gray-50);
+  --color-foreground: var(--color-gray-1100);
   --color-card: oklch(1 0 0);
-  --color-muted: oklch(0.955 0.01 170);
-  --color-muted-foreground: oklch(0.5 0.025 170);
-  --color-border: oklch(0.9 0.015 170);
-  --color-ring: var(--color-brand-500);
+  --color-muted: var(--color-gray-200);
+  --color-muted-foreground: var(--color-gray-800);
+  --color-border: var(--color-gray-300);
+  --color-ring: var(--color-teal-600);
 
-  /* Primary aliases the brand; filled chrome with small text uses brand-700. */
-  --color-primary: var(--color-brand-600);
-  --color-primary-foreground: #ffffff;
-  --color-secondary: var(--color-brand-100);
-  --color-secondary-foreground: var(--color-brand-800);
+  --color-primary: var(--color-teal-800);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-secondary: var(--color-teal-100);
+  --color-secondary-foreground: var(--color-teal-1000);
 
-  /* Success/error stay distinct from brand green (icons/text reinforce state). */
+  /* Success/error stay distinct from brand teal. */
   --color-destructive: oklch(0.55 0.22 25);
   --color-destructive-foreground: oklch(0.99 0 0);
   --color-success: oklch(0.48 0.14 145);
   --color-success-foreground: oklch(0.99 0 0);
   --color-warning: oklch(0.8 0.16 80);
 
-  /* Answer tiles (shape + colour, never colour alone). Distinct from brand. */
+  /* Answer tiles (shape + colour). Distinct from teal brand. */
   --color-answer-1: oklch(0.58 0.22 25);
   --color-answer-2: oklch(0.52 0.2 265);
   --color-answer-3: oklch(0.72 0.17 75);

@@ -11,8 +11,9 @@ big screen, and the final results are sent back to the base app.
   project, accessed only by the `game_app` role.
 - Supabase Realtime **Broadcast** for live updates (anon key only). No Supabase
   Auth, no supabase-js data access, no service role key.
-- Arabic only (RTL). UI copy is inlined in React components under `src/`. Brand color
-  `#119773` (`brand-600`); see `src/app/globals.css`.
+- Arabic only (RTL). UI copy is inlined in React components under `src/`. Fonts:
+  Tajawal (body) + Kufam (titles). Palette is grayscale + teal (`brand-*` aliases
+  teal); solid CTAs use `brand-800+` for AA on white.
 
 ## Setup
 

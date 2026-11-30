@@ -15,7 +15,7 @@ export default function GuestPage() {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-md items-center justify-center px-4 py-3">
         <Link href="/" aria-label="الرئيسية">
-          <Logo className="h-10 w-auto text-brand-700" />
+          <Logo className="h-10 w-auto text-foreground" />
         </Link>
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">

@@ -49,7 +49,7 @@ export function Countdown({
           strokeDashoffset={circumference * (1 - fraction)}
           className={cn(
             'fill-none transition-[stroke-dashoffset] duration-300 ease-linear',
-            urgent ? 'stroke-destructive' : 'stroke-brand-600',
+            urgent ? 'stroke-destructive' : 'stroke-brand-700',
           )}
         />
       </svg>
@@ -69,9 +69,7 @@ export function Countdown({
         aria-live="polite"
         aria-atomic="true"
       >
-        {ANNOUNCE_AT.has(seconds)
-          ? `الوقت المتبقي: ${seconds} ث`
-          : ''}
+        {ANNOUNCE_AT.has(seconds) ? `الوقت المتبقي: ${seconds} ث` : ''}
       </span>
     </div>
   );

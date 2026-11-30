@@ -72,9 +72,7 @@ export function GuestJoinForm() {
           return;
         }
         setPending(false);
-        setError(
-          ERRORS[result.error] ?? 'حدث خطأ، حاول مرة أخرى.',
-        );
+        setError(ERRORS[result.error] ?? 'حدث خطأ، حاول مرة أخرى.');
       }}
     >
       <Label htmlFor={inputId}>الاسم المستعار</Label>
